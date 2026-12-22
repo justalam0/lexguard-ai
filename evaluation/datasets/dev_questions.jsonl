@@ -1,0 +1,4 @@
+{"id": "dev_q1", "doc_id": "dev_rental_01", "question": "What is the security deposit and refund timeline?", "answerable": true}
+{"id": "dev_q2", "doc_id": "dev_rental_01", "question": "Does the agreement allow pets?", "answerable": false}
+{"id": "dev_q3", "doc_id": "dev_emp_01", "question": "What is the notice period and buyout rule?", "answerable": true}
+{"id": "dev_q4", "doc_id": "dev_ins_01", "question": "What is the room rent cap?", "answerable": true}

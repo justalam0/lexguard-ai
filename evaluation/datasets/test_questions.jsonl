@@ -1,0 +1,4 @@
+{"id": "test_q1", "doc_id": "test_rental_01", "question": "How long is the lock-in period?", "answerable": true}
+{"id": "test_q2", "doc_id": "test_rental_01", "question": "Is commercial use permitted?", "answerable": false}
+{"id": "test_q3", "doc_id": "test_emp_01", "question": "Who owns personal open-source projects?", "answerable": true}
+{"id": "test_q4", "doc_id": "test_ins_01", "question": "What co-payment percentage applies?", "answerable": true}
