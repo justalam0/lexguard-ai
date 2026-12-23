@@ -1,0 +1,6 @@
+{"question_id": "dev_q1", "split": "dev", "filename": "dev_rental_bengaluru.pdf", "keyword": "security deposit", "ground_truth_line_ids": ["p1_l5"]}
+{"question_id": "dev_q3", "split": "dev", "filename": "dev_employment_saas.pdf", "keyword": "notice period", "ground_truth_line_ids": ["p1_l4"]}
+{"question_id": "dev_q4", "split": "dev", "filename": "dev_insurance_health.pdf", "keyword": "room rent", "ground_truth_line_ids": ["p1_l4"]}
+{"question_id": "test_q1", "split": "test", "filename": "test_rental_mumbai.pdf", "keyword": "lock-in", "ground_truth_line_ids": ["p1_l5", "p1_l7"]}
+{"question_id": "test_q3", "split": "test", "filename": "test_employment_fintech.pdf", "keyword": "open-source", "ground_truth_line_ids": ["p1_l5"]}
+{"question_id": "test_q4", "split": "test", "filename": "test_insurance_senior.pdf", "keyword": "co-pay", "ground_truth_line_ids": ["p1_l7"]}

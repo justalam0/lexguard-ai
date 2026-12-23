@@ -40,6 +40,9 @@ class Document(Base):
     doc_type: Mapped[str] = mapped_column(String(48), default="rental", nullable=False)
     jurisdiction: Mapped[str] = mapped_column(String(80), default="India", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="uploaded", index=True, nullable=False)
+    ocr_pages_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    has_uncertain_ocr: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    warnings: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
 
@@ -55,9 +58,14 @@ class ExtractionLine(Base):
     page: Mapped[int] = mapped_column(Integer, nullable=False)
     line_number: Mapped[int] = mapped_column(Integer, nullable=False)
     reading_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    block_number: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)
     bbox: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    page_width: Mapped[float] = mapped_column(Float, default=595.0, nullable=False)
+    page_height: Mapped[float] = mapped_column(Float, default=842.0, nullable=False)
+    source_kind: Mapped[str] = mapped_column(String(16), default="digital", nullable=False)
     ocr_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_uncertain: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
 class Chunk(Base):
@@ -69,10 +77,15 @@ class Chunk(Base):
     owner_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
     chunk_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    clause_heading: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    clause_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
     line_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     spans: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)
     search_text: Mapped[str] = mapped_column(Text, nullable=False)
+    token_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    has_uncertain_ocr: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), default="", nullable=False)
     chunk_version: Mapped[str] = mapped_column(String(32), default="v1", nullable=False)
 
 

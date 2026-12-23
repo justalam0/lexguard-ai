@@ -44,6 +44,10 @@ class Settings:
         default_factory=lambda: os.getenv("STORAGE_LOCAL_ROOT", str(REPO_ROOT / "storage" / "private"))
     )
     max_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_MB", "20")))
+    max_pdf_pages: int = field(default_factory=lambda: int(os.getenv("MAX_PDF_PAGES", "100")))
+    ocr_provider: str = field(default_factory=lambda: os.getenv("OCR_PROVIDER", "auto"))
+    ocr_min_confidence: float = field(default_factory=lambda: float(os.getenv("OCR_MIN_CONFIDENCE", "0.60")))
+    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.2.0-day2"))
     cors_origins: list[str] = field(
         default_factory=lambda: [
             x.strip()

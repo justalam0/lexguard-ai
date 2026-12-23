@@ -1,4 +1,4 @@
-"""Day 1 owner-isolated document upload, listing, private fetch, and delete endpoints."""
+"""Owner-isolated document upload, parsing, line/chunk inspection, private fetch, and delete endpoints."""
 
 from __future__ import annotations
 
@@ -7,9 +7,17 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
-from app.config import get_settings
 from app.db import get_db
+from app.ingestion.chunker import chunk_lines
+from app.ingestion.pdf_parser import PDFValidationError, parse_pdf_bytes
 from app.models.entities import Document, User
+from app.repositories.chunks import (
+    count_lines_and_chunks,
+    list_chunks_for_document,
+    list_lines_for_document,
+    replace_chunks,
+    replace_extraction_lines,
+)
 from app.repositories.documents import (
     create_document,
     delete_document_for_owner,
@@ -22,26 +30,26 @@ from app.storage import PrivateStorage
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
-def _doc_dict(d: Document) -> dict:
-    return {
+def _doc_dict(d: Document, db: Session | None = None) -> dict:
+    payload = {
         "id": d.id,
         "title": d.title,
         "original_filename": d.original_filename,
         "checksum": d.checksum,
         "size_bytes": d.size_bytes,
+        "page_count": d.page_count,
         "doc_type": d.doc_type,
         "jurisdiction": d.jurisdiction,
         "status": d.status,
+        "ocr_pages_count": d.ocr_pages_count,
+        "has_uncertain_ocr": d.has_uncertain_ocr,
+        "warnings": d.warnings or [],
     }
-
-
-def _basic_validate_pdf(content: bytes, max_mb: int) -> None:
-    if not content:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    if len(content) > max_mb * 1024 * 1024:
-        raise HTTPException(status_code=400, detail=f"File exceeds {max_mb} MB limit.")
-    if not content[:1024].lstrip().startswith(b"%PDF-"):
-        raise HTTPException(status_code=400, detail="Invalid file signature: expected a PDF file.")
+    if db is not None:
+        line_count, chunk_count = count_lines_and_chunks(db, d.id, d.owner_id)
+        payload["line_count"] = line_count
+        payload["chunk_count"] = chunk_count
+    return payload
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -54,7 +62,10 @@ async def upload_document(
     db: Session = Depends(get_db),
 ):
     content = await file.read()
-    _basic_validate_pdf(content, get_settings().max_upload_mb)
+    try:
+        parsed = parse_pdf_bytes(content)
+    except PDFValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     safe_name = sanitize_filename(file.filename or "document.pdf")
     file_key, checksum = PrivateStorage().put_document(current_user.id, safe_name, content)
@@ -66,16 +77,24 @@ async def upload_document(
         file_key=file_key,
         checksum=checksum,
         size_bytes=len(content),
+        page_count=parsed.page_count,
         doc_type=doc_type.strip().lower(),
         jurisdiction=jurisdiction.strip(),
-        status="uploaded",
+        status="parsed",
+        ocr_pages_count=parsed.ocr_pages_count,
+        has_uncertain_ocr=parsed.has_uncertain_ocr,
+        warnings=parsed.warnings,
     )
-    return _doc_dict(doc)
+
+    chunks = chunk_lines(parsed.lines)
+    replace_extraction_lines(db, doc.id, current_user.id, parsed.lines)
+    replace_chunks(db, doc.id, current_user.id, chunks)
+    return _doc_dict(doc, db)
 
 
 @router.get("")
 def list_documents(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return [_doc_dict(d) for d in list_documents_for_owner(db, current_user.id)]
+    return [_doc_dict(d, db) for d in list_documents_for_owner(db, current_user.id)]
 
 
 @router.get("/{document_id}")
@@ -83,7 +102,62 @@ def get_document(document_id: str, current_user: User = Depends(get_current_user
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    return _doc_dict(doc)
+    return _doc_dict(doc, db)
+
+
+@router.get("/{document_id}/lines")
+def get_document_lines(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = get_document_for_owner(db, document_id, current_user.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return [
+        {
+            "line_id": ln.line_id,
+            "page": ln.page,
+            "line_number": ln.line_number,
+            "reading_order": ln.reading_order,
+            "block_number": ln.block_number,
+            "raw_text": ln.raw_text,
+            "bbox": ln.bbox,
+            "page_width": ln.page_width,
+            "page_height": ln.page_height,
+            "source_kind": ln.source_kind,
+            "ocr_confidence": ln.ocr_confidence,
+            "is_uncertain": ln.is_uncertain,
+        }
+        for ln in list_lines_for_document(db, doc.id, current_user.id)
+    ]
+
+
+@router.get("/{document_id}/chunks")
+def get_document_chunks(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = get_document_for_owner(db, document_id, current_user.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return [
+        {
+            "chunk_id": ch.chunk_id,
+            "chunk_index": ch.chunk_index,
+            "clause_heading": ch.clause_heading,
+            "clause_number": ch.clause_number,
+            "line_ids": ch.line_ids,
+            "spans": ch.spans,
+            "raw_text": ch.raw_text,
+            "token_count": ch.token_count,
+            "has_uncertain_ocr": ch.has_uncertain_ocr,
+            "content_hash": ch.content_hash,
+            "chunk_version": ch.chunk_version,
+        }
+        for ch in list_chunks_for_document(db, doc.id, current_user.id)
+    ]
 
 
 @router.get("/{document_id}/file")
