@@ -38,6 +38,7 @@ class CitationOut(BaseModel):
 
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=2000)
+    retrieval_mode: Literal["dense", "bm25", "hybrid", "hybrid_rerank"] = "hybrid_rerank"
     top_k: int = Field(default=5, ge=1, le=12)
 
 

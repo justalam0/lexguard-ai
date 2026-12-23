@@ -104,11 +104,11 @@ def test_upload_index_repeat_no_duplicates_and_delete_cleans_vectors(day3_env):
     assert store.search_document(query_vector=q_vec, owner_id=bob_id, document_id=doc_id, top_k=5) == []
     assert client.post(f"/documents/{doc_id}/chat", headers=bh, json={"question": "security deposit"}).status_code == 404
 
-    # Known clause question returns grounded cited answer.
+    # Known clause question returns grounded cited answer (test explicit dense baseline mode).
     q_ok = client.post(
         f"/documents/{doc_id}/chat",
         headers=ah,
-        json={"question": "What is the security deposit and refund timeline?"},
+        json={"question": "What is the security deposit and refund timeline?", "retrieval_mode": "dense"},
     )
     assert q_ok.status_code == 200, q_ok.text
     body = q_ok.json()
@@ -117,7 +117,7 @@ def test_upload_index_repeat_no_duplicates_and_delete_cleans_vectors(day3_env):
     assert len(body["citations"]) >= 1
     assert body["citations"][0]["page"] >= 1
     assert body["citations"][0]["start_line"] >= 1
-    assert body["meta"]["mode"] == "dense_only_baseline"
+    assert body["meta"]["mode"] == "dense"
 
     # Missing evidence abstains honestly.
     q_miss = client.post(

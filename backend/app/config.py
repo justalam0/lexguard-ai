@@ -31,7 +31,7 @@ _load_dotenv(REPO_ROOT / ".env")
 class Settings:
     app_env: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
     app_name: str = field(default_factory=lambda: os.getenv("APP_NAME", "LexGuard AI"))
-    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.1.0-day1"))
+    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.4.0-day4"))
     author: str = "Mohd Mehtab Alam"
 
     secret_key: str = field(default_factory=lambda: os.getenv("SECRET_KEY", "dev-only-change-me-in-production"))
@@ -47,7 +47,15 @@ class Settings:
     max_pdf_pages: int = field(default_factory=lambda: int(os.getenv("MAX_PDF_PAGES", "100")))
     ocr_provider: str = field(default_factory=lambda: os.getenv("OCR_PROVIDER", "auto"))
     ocr_min_confidence: float = field(default_factory=lambda: float(os.getenv("OCR_MIN_CONFIDENCE", "0.60")))
-    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.3.0-day3"))
+
+    # Day 4 — Hybrid search & reranker settings
+    reranker_provider: str = field(default_factory=lambda: os.getenv("RERANKER_PROVIDER", "auto"))
+    reranker_model: str = field(default_factory=lambda: os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-base"))
+    rrf_k: int = field(default_factory=lambda: int(os.getenv("RRF_K", "60")))
+    retrieval_dense_k: int = field(default_factory=lambda: int(os.getenv("RETRIEVAL_DENSE_K", "20")))
+    retrieval_bm25_k: int = field(default_factory=lambda: int(os.getenv("RETRIEVAL_BM25_K", "20")))
+    rerank_candidates_k: int = field(default_factory=lambda: int(os.getenv("RERANK_CANDIDATES_K", "15")))
+    max_evidence_tokens: int = field(default_factory=lambda: int(os.getenv("MAX_EVIDENCE_TOKENS", "1600")))
 
     # Day 3 — Embeddings, Qdrant & LLM provider settings
     qdrant_mode: str = field(default_factory=lambda: os.getenv("QDRANT_MODE", "local"))

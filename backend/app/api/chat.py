@@ -1,4 +1,4 @@
-"""Day 3 — Document-scoped dense RAG Q&A endpoint (/documents/{id}/chat)."""
+"""Day 4 — Document-scoped hybrid RAG Q&A endpoint (/documents/{id}/chat)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
+from app.config import get_settings
 from app.db import get_db
 from app.intelligence.llm import LLMAdapter
 from app.models.entities import User
 from app.repositories.documents import get_document_for_owner
-from app.retrieval.dense import dense_retrieve
+from app.retrieval.pipeline import retrieve_evidence
 from app.retrieval.vector_store import ModelMismatchError
 from app.schemas.answer import AnswerResponse, ChatRequest, CitationOut, ClaimOut
 
@@ -30,29 +31,37 @@ def chat_with_document(
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
 
+    settings = get_settings()
     t0 = time.perf_counter()
     try:
-        evidence, ret_meta = dense_retrieve(
+        evidence, ret_meta = retrieve_evidence(
             db,
             query=payload.question.strip(),
             owner_id=current_user.id,
             document_id=doc.id,
+            mode=payload.retrieval_mode,
+            dense_k=settings.retrieval_dense_k,
+            bm25_k=settings.retrieval_bm25_k,
+            rrf_k=settings.rrf_k,
+            rerank_candidates_k=settings.rerank_candidates_k,
             top_k=payload.top_k,
+            max_evidence_tokens=settings.max_evidence_tokens,
         )
     except ModelMismatchError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     adapter = LLMAdapter()
     draft, warning = adapter.answer_question(payload.question.strip(), evidence)
-    warnings = [warning] if warning else []
+    warnings = list(ret_meta.get("warnings", []))
+    if warning:
+        warnings.append(warning)
 
     by_id = {it["chunk_id"]: it for it in evidence}
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     meta = {
         **ret_meta,
-        "mode": "dense_only_baseline",
         "llm_model": adapter.model_id,
-        "latency_ms": elapsed_ms,
+        "total_latency_ms": elapsed_ms,
     }
 
     if draft.status == "insufficient_evidence" or not draft.claims:
