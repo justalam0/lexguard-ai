@@ -1,0 +1,91 @@
+{
+  "generated_at": "2026-12-23T11:30:25.702732+00:00",
+  "author": "Mohd Mehtab Alam",
+  "split": "dev",
+  "mode": "dense_only_baseline",
+  "embedding_model": "local_hash_legal_v1_384",
+  "embedding_dim": 384,
+  "llm_model": "extractive_local_v1",
+  "top_k": 5,
+  "case_count": 4,
+  "outputs": [
+    {
+      "id": "dev_q1",
+      "doc_id": "dev_rental_01",
+      "question": "What is the security deposit and refund timeline?",
+      "answerable": true,
+      "status": "supported",
+      "answer": "Security Deposit: INR 1,80,000 (6 months rent), refundable within 30 days after handover.",
+      "evidence_ids": [
+        [
+          "chunk_002"
+        ]
+      ],
+      "top_retrieved": [
+        "chunk_002",
+        "chunk_003",
+        "chunk_001"
+      ],
+      "latency_ms": 15.73,
+      "warning": null
+    },
+    {
+      "id": "dev_q2",
+      "doc_id": "dev_rental_01",
+      "question": "Does the agreement allow pets?",
+      "answerable": false,
+      "status": "abstained",
+      "answer": "Insufficient evidence in this document to answer this question.",
+      "evidence_ids": [],
+      "top_retrieved": [
+        "chunk_001",
+        "chunk_002",
+        "chunk_003"
+      ],
+      "latency_ms": 6.85,
+      "warning": null
+    },
+    {
+      "id": "dev_q3",
+      "doc_id": "dev_emp_01",
+      "question": "What is the notice period and buyout rule?",
+      "answerable": true,
+      "status": "supported",
+      "answer": "Notice Period: 90 days written notice. Buyout calculated on gross salary.",
+      "evidence_ids": [
+        [
+          "chunk_002"
+        ],
+        [
+          "chunk_002"
+        ]
+      ],
+      "top_retrieved": [
+        "chunk_002",
+        "chunk_001",
+        "chunk_003"
+      ],
+      "latency_ms": 6.9,
+      "warning": null
+    },
+    {
+      "id": "dev_q4",
+      "doc_id": "dev_ins_01",
+      "question": "What is the room rent cap?",
+      "answerable": true,
+      "status": "supported",
+      "answer": "Room Rent Sub-Limit: Capped at 1% of Sum Insured per day with proportionate deduction.",
+      "evidence_ids": [
+        [
+          "chunk_001"
+        ]
+      ],
+      "top_retrieved": [
+        "chunk_001",
+        "chunk_002"
+      ],
+      "latency_ms": 11.95,
+      "warning": null
+    }
+  ]
+}

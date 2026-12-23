@@ -83,14 +83,18 @@ def test_upload_persists_lines_and_chunks_with_owner_isolation(tmp_path: Path):
     os.environ["STORAGE_LOCAL_ROOT"] = str(tmp_path / "storage")
     os.environ["SECRET_KEY"] = "day2-test-secret"
     os.environ["OCR_PROVIDER"] = "none"
+    os.environ["QDRANT_MODE"] = "memory"
 
     from app.config import reset_settings_cache
     from app.db import configure_database, get_engine, init_db
     from app.main import create_app
+    from app.retrieval.vector_store import VectorStore, set_vector_store
 
     reset_settings_cache()
     configure_database(os.environ["DATABASE_URL"])
     init_db()
+    store = VectorStore(mode="memory", collection_name="day2_test_chunks")
+    set_vector_store(store)
 
     with TestClient(create_app()) as client:
         alice = client.post("/auth/register", json={"email": "a@d2.local", "password": "Password123!", "full_name": "Alice"}).json()
@@ -102,7 +106,7 @@ def test_upload_persists_lines_and_chunks_with_owner_isolation(tmp_path: Path):
         up = client.post("/documents", headers=ah, files={"file": ("multi.pdf", pdf_bytes, "application/pdf")})
         assert up.status_code == 201, up.text
         doc_id = up.json()["id"]
-        assert up.json()["status"] == "parsed"
+        assert up.json()["status"] == "indexed"
         assert up.json()["page_count"] == 2
         assert up.json()["line_count"] >= 8
         assert up.json()["chunk_count"] >= 2
@@ -117,3 +121,5 @@ def test_upload_persists_lines_and_chunks_with_owner_isolation(tmp_path: Path):
         assert client.get(f"/documents/{doc_id}/chunks", headers=bh).status_code == 404
 
     get_engine().dispose()
+    store.close()
+    set_vector_store(None)

@@ -47,7 +47,29 @@ class Settings:
     max_pdf_pages: int = field(default_factory=lambda: int(os.getenv("MAX_PDF_PAGES", "100")))
     ocr_provider: str = field(default_factory=lambda: os.getenv("OCR_PROVIDER", "auto"))
     ocr_min_confidence: float = field(default_factory=lambda: float(os.getenv("OCR_MIN_CONFIDENCE", "0.60")))
-    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.2.0-day2"))
+    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.3.0-day3"))
+
+    # Day 3 — Embeddings, Qdrant & LLM provider settings
+    qdrant_mode: str = field(default_factory=lambda: os.getenv("QDRANT_MODE", "local"))
+    qdrant_url: str = field(default_factory=lambda: os.getenv("QDRANT_URL", "http://localhost:6333"))
+    qdrant_path: str = field(default_factory=lambda: os.getenv("QDRANT_PATH", str(REPO_ROOT / "qdrant_data")))
+    qdrant_collection: str = field(default_factory=lambda: os.getenv("QDRANT_COLLECTION", "lexguard_chunks"))
+    qdrant_api_key: str = field(default_factory=lambda: os.getenv("QDRANT_API_KEY", ""))
+
+    embedding_provider: str = field(default_factory=lambda: os.getenv("EMBEDDING_PROVIDER", "auto"))
+    embedding_model: str = field(default_factory=lambda: os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3"))
+    embedding_dim: int = field(default_factory=lambda: int(os.getenv("EMBEDDING_DIM", "384")))
+
+    llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "auto"))
+    gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.0-flash"))
+    nvidia_api_key: str = field(default_factory=lambda: os.getenv("NVIDIA_API_KEY", ""))
+    nvidia_base_url: str = field(
+        default_factory=lambda: os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
+    )
+    nvidia_model: str = field(default_factory=lambda: os.getenv("NVIDIA_MODEL", "meta/llama-3.1-70b-instruct"))
+    llm_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "30")))
+    llm_max_retries: int = field(default_factory=lambda: int(os.getenv("LLM_MAX_RETRIES", "2")))
     cors_origins: list[str] = field(
         default_factory=lambda: [
             x.strip()

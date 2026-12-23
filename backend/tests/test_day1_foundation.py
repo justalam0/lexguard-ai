@@ -31,19 +31,25 @@ def client(tmp_path: Path):
     os.environ["DATABASE_URL"] = f"sqlite:///{db_file.as_posix()}"
     os.environ["STORAGE_LOCAL_ROOT"] = str(storage_root)
     os.environ["SECRET_KEY"] = "day1-pytest-secret-key"
+    os.environ["QDRANT_MODE"] = "memory"
 
     from app.config import reset_settings_cache
     from app.db import configure_database, get_engine, init_db
     from app.main import create_app
+    from app.retrieval.vector_store import VectorStore, set_vector_store
 
     reset_settings_cache()
     configure_database(os.environ["DATABASE_URL"])
     init_db()
+    store = VectorStore(mode="memory", collection_name="day1_test_chunks")
+    set_vector_store(store)
 
     app = create_app()
     with TestClient(app) as tc:
         yield tc
     get_engine().dispose()
+    store.close()
+    set_vector_store(None)
 
 
 def _auth_header(client: TestClient, email: str, name: str) -> dict[str, str]:

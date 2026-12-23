@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.api import auth, documents
+from app.api import auth, chat, documents
 from app.config import get_settings
 from app.db import get_engine, init_db
 
@@ -57,6 +57,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(documents.router)
+    app.include_router(chat.router)
     return app
 
 

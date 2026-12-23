@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.db import get_db
 from app.ingestion.chunker import chunk_lines
+from app.ingestion.indexer import index_document_chunks
 from app.ingestion.pdf_parser import PDFValidationError, parse_pdf_bytes
 from app.models.entities import Document, User
 from app.repositories.chunks import (
@@ -24,6 +25,7 @@ from app.repositories.documents import (
     get_document_for_owner,
     list_documents_for_owner,
 )
+from app.retrieval.vector_store import get_vector_store
 from app.security import sanitize_filename
 from app.storage import PrivateStorage
 
@@ -44,6 +46,7 @@ def _doc_dict(d: Document, db: Session | None = None) -> dict:
         "ocr_pages_count": d.ocr_pages_count,
         "has_uncertain_ocr": d.has_uncertain_ocr,
         "warnings": d.warnings or [],
+        "embedding_model": d.embedding_model,
     }
     if db is not None:
         line_count, chunk_count = count_lines_and_chunks(db, d.id, d.owner_id)
@@ -89,7 +92,21 @@ async def upload_document(
     chunks = chunk_lines(parsed.lines)
     replace_extraction_lines(db, doc.id, current_user.id, parsed.lines)
     replace_chunks(db, doc.id, current_user.id, chunks)
+    index_document_chunks(db, document_id=doc.id, owner_id=current_user.id)
+    db.refresh(doc)
     return _doc_dict(doc, db)
+
+
+@router.post("/{document_id}/index")
+def reindex_document(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = get_document_for_owner(db, document_id, current_user.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return index_document_chunks(db, document_id=doc.id, owner_id=current_user.id)
 
 
 @router.get("")
@@ -182,5 +199,9 @@ def delete_document(document_id: str, current_user: User = Depends(get_current_u
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
     file_deleted = PrivateStorage().delete(doc.file_key, expected_owner_id=current_user.id)
+    try:
+        get_vector_store().delete_document_vectors(owner_id=current_user.id, document_id=doc.id)
+    except Exception:
+        pass
     delete_document_for_owner(db, doc.id, current_user.id)
     return {"deleted": True, "document_id": document_id, "file_deleted": file_deleted}

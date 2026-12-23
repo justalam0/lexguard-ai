@@ -43,6 +43,8 @@ class Document(Base):
     ocr_pages_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     has_uncertain_ocr: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     warnings: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    embedding_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
 
