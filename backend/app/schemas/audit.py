@@ -20,6 +20,7 @@ class FindingOut(BaseModel):
     finding_type: str
     severity: str
     rationale: str
+    rationale_hi: str | None = None
     evidence_ids: list[str] = Field(default_factory=list)
     citation_ids: list[str] = Field(default_factory=list)
     citations: list[CitationOut] = Field(default_factory=list)
@@ -42,6 +43,7 @@ class AuditOut(BaseModel):
     dropped_claims_count: int
     prompt_injection_flags: list[str] = Field(default_factory=list)
     summary: str
+    summary_hi: str | None = None
     disclaimer: str = (
         "Automated screening flags only — NOT definitive legal advice. "
         "High-risk and uncertain findings require qualified human review."

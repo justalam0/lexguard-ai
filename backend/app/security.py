@@ -96,3 +96,31 @@ def sanitize_filename(filename: str) -> str:
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def create_signed_download_token(resource_type: str, resource_id: str, owner_id: str, ttl_seconds: int = 300) -> str:
+    """Create a short-lived HMAC-signed token so PDF.js can load authorized private PDFs safely."""
+    body = _b64url_encode(
+        json.dumps(
+            {"rt": resource_type, "rid": resource_id, "oid": owner_id, "exp": int(time.time()) + ttl_seconds},
+            separators=(",", ":"),
+        ).encode()
+    )
+    sig = hmac.new(get_settings().secret_key.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
+    return f"{body}.{_b64url_encode(sig)}"
+
+
+def verify_signed_download_token(token: str, resource_type: str, resource_id: str) -> str | None:
+    try:
+        body, sig_b64 = token.split(".", 1)
+        expected = hmac.new(get_settings().secret_key.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, _b64url_decode(sig_b64)):
+            return None
+        payload = json.loads(_b64url_decode(body))
+        if payload.get("rt") != resource_type or payload.get("rid") != resource_id:
+            return None
+        if int(payload.get("exp", 0)) < int(time.time()):
+            return None
+        return payload.get("oid")
+    except Exception:
+        return None

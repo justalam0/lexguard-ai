@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -19,7 +19,12 @@ from app.repositories.documents import (
     list_documents_for_owner,
 )
 from app.retrieval.vector_store import get_vector_store
-from app.security import sanitize_filename
+from app.security import (
+    create_signed_download_token,
+    decode_access_token,
+    sanitize_filename,
+    verify_signed_download_token,
+)
 from app.storage import PrivateStorage
 from app.workers.tasks import enqueue_ingest_job
 
@@ -225,18 +230,49 @@ def get_document_chunks(
     ]
 
 
-@router.get("/{document_id}/file")
-def download_document(document_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.get("/{document_id}/signed-url")
+def get_signed_document_url(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    data = PrivateStorage().read_bytes(doc.file_key, expected_owner_id=current_user.id)
+    tok = create_signed_download_token("document", doc.id, current_user.id, ttl_seconds=300)
+    return {"url": f"/documents/{doc.id}/file?token={tok}", "expires_in_seconds": 300}
+
+
+@router.get("/{document_id}/file")
+def download_document(
+    document_id: str,
+    token: str | None = Query(default=None),
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    owner_id: str | None = None
+    if token:
+        owner_id = verify_signed_download_token(token, "document", document_id)
+    if owner_id is None and authorization and authorization.lower().startswith("bearer "):
+        payload = decode_access_token(authorization.split(" ", 1)[1].strip())
+        if payload:
+            user = db.get(User, payload["sub"])
+            if user and user.is_active:
+                owner_id = user.id
+    if owner_id is None:
+        raise HTTPException(status_code=401, detail="Valid Bearer token or signed URL required.")
+
+    doc = get_document_for_owner(db, document_id, owner_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    data = PrivateStorage().read_bytes(doc.file_key, expected_owner_id=owner_id)
     return Response(
         content=data,
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'inline; filename="{sanitize_filename(doc.original_filename)}"',
             "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
         },
     )
 

@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.citation-highlight {
+  position: absolute;
+  background-color: rgba(245, 158, 11, 0.34);
+  border: 1.5px solid rgba(217, 119, 6, 0.9);
+  border-radius: 3px;
+  pointer-events: none;
+}
