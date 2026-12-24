@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.db import get_db
-from app.intelligence.risk_engine import run_full_clause_audit
 from app.models.entities import Audit, User
 from app.repositories.audits import (
     get_audit_for_owner,
@@ -18,6 +17,7 @@ from app.repositories.audits import (
 from app.repositories.documents import get_document_for_owner
 from app.schemas.answer import CitationOut
 from app.schemas.audit import AuditOut, AuditRequest, FindingOut
+from app.workers.tasks import enqueue_audit_job
 
 router = APIRouter(tags=["audits"])
 
@@ -59,6 +59,7 @@ def _serialize_audit(db: Session, audit: Audit, owner_id: str) -> AuditOut:
                 support_status=f.support_status,
                 verification_reason=f.verification_reason,
                 requires_review=f.requires_review,
+                policy_comparison=f.policy_comparison,
             )
         )
 
@@ -90,8 +91,18 @@ def trigger_audit(
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    audit = run_full_clause_audit(db, document_id=doc.id, owner_id=current_user.id, batch_size=payload.batch_size)
-    return _serialize_audit(db, audit, current_user.id)
+    if doc.status != "ready":
+        raise HTTPException(status_code=409, detail=f"Document is not ready for audit (status='{doc.status}').")
+
+    audit = Audit(document_id=doc.id, owner_id=current_user.id, status="queued")
+    db.add(audit)
+    db.commit()
+    db.refresh(audit)
+
+    enqueue_audit_job(doc.id, current_user.id, audit.id, batch_size=payload.batch_size)
+    db.expire_all()
+    refreshed = get_audit_for_owner(db, audit.id, current_user.id) or audit
+    return _serialize_audit(db, refreshed, current_user.id)
 
 
 @router.get("/documents/{document_id}/audits", response_model=list[AuditOut])

@@ -27,6 +27,8 @@ def chat_with_document(
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
+    if doc.status != "ready":
+        raise HTTPException(status_code=409, detail=f"Document is not ready for chat (status='{doc.status}').")
 
     settings = get_settings()
     try:

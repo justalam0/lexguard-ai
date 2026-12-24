@@ -71,6 +71,7 @@ def run_full_clause_audit(
     document_id: str,
     owner_id: str,
     batch_size: int = 8,
+    existing_audit_id: str | None = None,
 ) -> Audit:
     """Scan every persisted clause chunk in bounded batches and persist verified findings."""
     doc = get_document_for_owner(db, document_id, owner_id)
@@ -85,12 +86,14 @@ def run_full_clause_audit(
     else:
         rules = [r for cat in categories.values() for r in cat.get("rules", [])]
 
-    audit = Audit(
-        document_id=document_id,
-        owner_id=owner_id,
-        status="running",
-    )
-    db.add(audit)
+    if existing_audit_id:
+        audit = db.get(Audit, existing_audit_id)
+        if audit is None or audit.owner_id != owner_id:
+            raise ValueError("Audit not found for owner.")
+        audit.status = "running"
+    else:
+        audit = Audit(document_id=document_id, owner_id=owner_id, status="running")
+        db.add(audit)
     db.commit()
     db.refresh(audit)
 

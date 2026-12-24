@@ -27,6 +27,7 @@ class FindingOut(BaseModel):
     support_status: str
     verification_reason: str
     requires_review: bool
+    policy_comparison: dict | None = None
 
 
 class AuditOut(BaseModel):

@@ -106,7 +106,7 @@ def test_upload_persists_lines_and_chunks_with_owner_isolation(tmp_path: Path):
         up = client.post("/documents", headers=ah, files={"file": ("multi.pdf", pdf_bytes, "application/pdf")})
         assert up.status_code == 201, up.text
         doc_id = up.json()["id"]
-        assert up.json()["status"] == "indexed"
+        assert up.json()["status"] == "ready"
         assert up.json()["page_count"] == 2
         assert up.json()["line_count"] >= 8
         assert up.json()["chunk_count"] >= 2

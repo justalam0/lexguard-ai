@@ -39,7 +39,10 @@ class Document(Base):
     page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     doc_type: Mapped[str] = mapped_column(String(48), default="rental", nullable=False)
     jurisdiction: Mapped[str] = mapped_column(String(80), default="India", nullable=False)
-    status: Mapped[str] = mapped_column(String(32), default="uploaded", index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="queued", index=True, nullable=False)
+    progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    job_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     ocr_pages_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     has_uncertain_ocr: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     warnings: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
@@ -127,6 +130,7 @@ class Finding(Base):
     support_status: Mapped[str] = mapped_column(String(32), default="supported", nullable=False)
     verification_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
     requires_review: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    policy_comparison: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class Claim(Base):
@@ -156,3 +160,26 @@ class Citation(Base):
     bboxes: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     spans: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     ocr_uncertain: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class LegalSource(Base):
+    __tablename__ = "legal_sources"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    source_key: Mapped[str] = mapped_column(String(96), unique=True, index=True, nullable=False)
+    authority: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    url: Mapped[str] = mapped_column(String(512), nullable=False)
+    jurisdiction: Mapped[str] = mapped_column(String(80), index=True, default="India", nullable=False)
+    category: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
+    topic: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    retrieval_date: Mapped[str] = mapped_column(String(32), nullable=False)
+    effective_from: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    effective_to: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    validity_status: Mapped[str] = mapped_column(String(32), index=True, default="unknown", nullable=False)
+    summary_text: Mapped[str] = mapped_column(Text, nullable=False)
+    review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)

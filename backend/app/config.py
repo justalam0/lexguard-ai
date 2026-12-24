@@ -31,7 +31,7 @@ _load_dotenv(REPO_ROOT / ".env")
 class Settings:
     app_env: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
     app_name: str = field(default_factory=lambda: os.getenv("APP_NAME", "LexGuard AI"))
-    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.5.0-day5"))
+    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.6.0-day6"))
     author: str = "Mohd Mehtab Alam"
 
     secret_key: str = field(default_factory=lambda: os.getenv("SECRET_KEY", "dev-only-change-me-in-production"))
@@ -56,6 +56,12 @@ class Settings:
     retrieval_bm25_k: int = field(default_factory=lambda: int(os.getenv("RETRIEVAL_BM25_K", "20")))
     rerank_candidates_k: int = field(default_factory=lambda: int(os.getenv("RERANK_CANDIDATES_K", "15")))
     max_evidence_tokens: int = field(default_factory=lambda: int(os.getenv("MAX_EVIDENCE_TOKENS", "1600")))
+
+    # Day 6 — Celery / Redis background worker settings
+    redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+    celery_broker_url: str = field(default_factory=lambda: os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0"))
+    celery_result_backend: str = field(default_factory=lambda: os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:6379/1"))
+    task_eager: bool = field(default_factory=lambda: os.getenv("TASK_EAGER", "true").strip().lower() in {"1", "true", "yes"})
 
     # Day 3 — Embeddings, Qdrant & LLM provider settings
     qdrant_mode: str = field(default_factory=lambda: os.getenv("QDRANT_MODE", "local"))

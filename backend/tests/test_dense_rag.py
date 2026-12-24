@@ -90,7 +90,7 @@ def test_upload_index_repeat_no_duplicates_and_delete_cleans_vectors(day3_env):
     assert up.status_code == 201, up.text
     doc_id = up.json()["id"]
     chunk_count = up.json()["chunk_count"]
-    assert up.json()["status"] == "indexed"
+    assert up.json()["status"] == "ready"
     assert store.count_document_vectors(owner_id=alice_id, document_id=doc_id) == chunk_count
 
     # Repeated indexing MUST produce zero duplicates!

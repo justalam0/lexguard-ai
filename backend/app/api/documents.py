@@ -1,4 +1,4 @@
-"""Owner-isolated document upload, parsing, line/chunk inspection, private fetch, and delete endpoints."""
+"""Owner-isolated document upload, async job status, retry, lines/chunks, file fetch, and delete endpoints."""
 
 from __future__ import annotations
 
@@ -8,17 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.db import get_db
-from app.ingestion.chunker import chunk_lines
 from app.ingestion.indexer import index_document_chunks
-from app.ingestion.pdf_parser import PDFValidationError, parse_pdf_bytes
+from app.ingestion.pdf_parser import PDFValidationError, validate_pdf_bytes
 from app.models.entities import Document, User
-from app.repositories.chunks import (
-    count_lines_and_chunks,
-    list_chunks_for_document,
-    list_lines_for_document,
-    replace_chunks,
-    replace_extraction_lines,
-)
+from app.repositories.chunks import count_lines_and_chunks, list_chunks_for_document, list_lines_for_document
 from app.repositories.documents import (
     create_document,
     delete_document_for_owner,
@@ -28,6 +21,7 @@ from app.repositories.documents import (
 from app.retrieval.vector_store import get_vector_store
 from app.security import sanitize_filename
 from app.storage import PrivateStorage
+from app.workers.tasks import enqueue_ingest_job
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -43,6 +37,9 @@ def _doc_dict(d: Document, db: Session | None = None) -> dict:
         "doc_type": d.doc_type,
         "jurisdiction": d.jurisdiction,
         "status": d.status,
+        "progress": d.progress,
+        "error_message": d.error_message,
+        "job_id": d.job_id,
         "ocr_pages_count": d.ocr_pages_count,
         "has_uncertain_ocr": d.has_uncertain_ocr,
         "warnings": d.warnings or [],
@@ -66,7 +63,7 @@ async def upload_document(
 ):
     content = await file.read()
     try:
-        parsed = parse_pdf_bytes(content)
+        page_count = validate_pdf_bytes(content)
     except PDFValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -80,21 +77,67 @@ async def upload_document(
         file_key=file_key,
         checksum=checksum,
         size_bytes=len(content),
-        page_count=parsed.page_count,
+        page_count=page_count,
         doc_type=doc_type.strip().lower(),
         jurisdiction=jurisdiction.strip(),
-        status="parsed",
-        ocr_pages_count=parsed.ocr_pages_count,
-        has_uncertain_ocr=parsed.has_uncertain_ocr,
-        warnings=parsed.warnings,
+        status="queued",
+        progress=5,
+        warnings=[],
     )
 
-    chunks = chunk_lines(parsed.lines)
-    replace_extraction_lines(db, doc.id, current_user.id, parsed.lines)
-    replace_chunks(db, doc.id, current_user.id, chunks)
-    index_document_chunks(db, document_id=doc.id, owner_id=current_user.id)
-    db.refresh(doc)
-    return _doc_dict(doc, db)
+    job_id = enqueue_ingest_job(doc.id, current_user.id)
+    db.expire_all()
+    refreshed = get_document_for_owner(db, doc.id, current_user.id) or doc
+    refreshed.job_id = job_id
+    db.commit()
+    db.refresh(refreshed)
+    return _doc_dict(refreshed, db)
+
+
+@router.get("/{document_id}/status")
+def get_document_status(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = get_document_for_owner(db, document_id, current_user.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    line_count, chunk_count = count_lines_and_chunks(db, doc.id, current_user.id)
+    return {
+        "document_id": doc.id,
+        "status": doc.status,
+        "progress": doc.progress,
+        "job_id": doc.job_id,
+        "warnings": doc.warnings or [],
+        "error_message": doc.error_message,
+        "page_count": doc.page_count,
+        "line_count": line_count,
+        "chunk_count": chunk_count,
+        "has_uncertain_ocr": doc.has_uncertain_ocr,
+    }
+
+
+@router.post("/{document_id}/retry")
+def retry_document_processing(
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = get_document_for_owner(db, document_id, current_user.id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    doc.status = "queued"
+    doc.progress = 5
+    doc.error_message = ""
+    db.commit()
+    job_id = enqueue_ingest_job(doc.id, current_user.id, force=True)
+    db.expire_all()
+    refreshed = get_document_for_owner(db, doc.id, current_user.id) or doc
+    refreshed.job_id = job_id
+    db.commit()
+    db.refresh(refreshed)
+    return _doc_dict(refreshed, db)
 
 
 @router.post("/{document_id}/index")
@@ -106,7 +149,12 @@ def reindex_document(
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    return index_document_chunks(db, document_id=doc.id, owner_id=current_user.id)
+    res = index_document_chunks(db, document_id=doc.id, owner_id=current_user.id)
+    # Restore ready state after idempotent vector re-index.
+    doc.status = "ready"
+    doc.progress = 100
+    db.commit()
+    return res
 
 
 @router.get("")
