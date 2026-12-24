@@ -1,0 +1,159 @@
+# LexGuard AI — Domain Risk Audit Checklists (Indian Context)
+# Prepared by Mohd Mehtab Alam
+# Note: Automated screening flags ONLY — NOT definitive legal judgments.
+
+version: "1.0.0"
+
+categories:
+  rental:
+    display_name: "Rental / Leave & License Agreement"
+    rules:
+      - id: rent_lock_in
+        title: "Lock-in Period & Early Exit Penalty"
+        finding_type: risk
+        severity: high
+        keywords: ["lock-in", "lock in", "minimum stay", "early exit", "unexpired lock-in"]
+        patterns: ["lock[- ]?in\\s+period", "\\b\\d+[- ]?month\\s+lock[- ]?in", "forfeit.{0,40}(deposit|rent)", "remaining\\s+months"]
+        rationale: "A lock-in period restricts early termination and may obligate the tenant to pay remaining months' rent or forfeit the security deposit."
+        requires_review: true
+
+      - id: rent_security_deposit
+        title: "High Security Deposit or Broad Deduction Terms"
+        finding_type: risk
+        severity: high
+        keywords: ["security deposit", "refundable", "interest-free", "forfeiture", "deduction"]
+        patterns: ["(\\b[6-9]|1[0-9])\\s*months?.{0,20}rent", "non[- ]?refundable", "deduct.{0,40}(painting|wear and tear|100%)"]
+        rationale: "High security deposits (e.g., 6+ months rent for residential leases) or vague deduction rules increase tenant loss risk."
+        requires_review: true
+
+      - id: rent_escalation
+        title: "Automatic / Steep Rent Escalation"
+        finding_type: risk
+        severity: medium
+        keywords: ["escalation", "annual increase", "enhanced rent", "revision of rent"]
+        patterns: ["(1[0-9]|[2-9][0-9])\\s*%\\s*(per annum|p\\.a\\.|annual|every year)?", "annual\\s+(increase|escalation).{0,25}\\d+%"]
+        rationale: "Automatic annual rent hikes (especially 10%+) should be reviewed against local market norms."
+        requires_review: false
+
+      - id: rent_unilateral_termination
+        title: "Unilateral Termination / Short Notice Eviction"
+        finding_type: risk
+        severity: high
+        keywords: ["without assigning any reason", "immediate eviction", "vacate forthwith", "sole discretion"]
+        patterns: ["without.{0,20}(reason|cause|notice)", "terminate.{0,30}(7|15)\\s*days"]
+        rationale: "Asymmetric or very short eviction notice exposes the tenant to sudden relocation risk."
+        requires_review: true
+
+      - id: rent_entry_privacy
+        title: "Unrestricted Landlord Entry / Inspection"
+        finding_type: ambiguity
+        severity: medium
+        keywords: ["enter the premises", "inspect", "at any time", "without prior notice"]
+        patterns: ["enter.{0,30}(any time|without notice|without prior)"]
+        rationale: "Landlord entry rights without advance notice reduce tenant privacy and peaceful possession."
+        requires_review: false
+
+      - id: rent_missing_refund_timeline
+        title: "Missing Security Deposit Refund Timeline"
+        finding_type: missing_information
+        severity: medium
+        keywords: ["security deposit"]
+        required_co_terms: ["days", "handover", "vacating", "refunded within", "refundable within"]
+        rationale: "Deposit clauses should specify an exact number of days after handover for refund."
+        requires_review: true
+
+  employment:
+    display_name: "Employment Offer Letter / Service Agreement"
+    rules:
+      - id: emp_notice_buyout
+        title: "Long Notice Period or Notice Buyout Recovery"
+        finding_type: risk
+        severity: high
+        keywords: ["notice period", "buyout", "gross salary", "in lieu of notice", "waive"]
+        patterns: ["(90|120|three\\s+months)\\s*(days)?\\s*(written\\s+)?notice", "buyout.{0,40}gross\\s+salary", "sole\\s+discretion.{0,30}waive"]
+        rationale: "Long notice periods (e.g., 90 days) or employer-only buyout waivers can delay job transitions and trigger large recovery payments."
+        requires_review: true
+
+      - id: emp_non_compete
+        title: "Post-Employment Non-Compete / Restrictive Covenant"
+        finding_type: risk
+        severity: high
+        keywords: ["non-compete", "non compete", "competing business", "competing fintechs", "restraint of trade"]
+        patterns: ["not.{0,30}(join|work for).{0,40}(competitor|competing)", "(12|24)\\s*months?.{0,35}(post[- ]?(employment|termination)|after termination)"]
+        rationale: "Post-termination non-compete clauses are frequently disputed under Section 27 of the Indian Contract Act, 1872 and require legal review."
+        requires_review: true
+
+      - id: emp_training_bond
+        title: "Training Bond / Minimum Service Penalty"
+        finding_type: risk
+        severity: high
+        keywords: ["bond", "training", "liquidated damages", "minimum service", "repay"]
+        patterns: ["repay.{0,30}(rs\\.?|inr|₹)", "training\\s+bond", "resigning\\s+within.{0,30}(months|years)"]
+        rationale: "Service bonds attempting to recover training costs or liquidated damages on early exit warrant close scrutiny."
+        requires_review: true
+
+      - id: emp_ip_assignment
+        title: "Broad IP Assignment (Off-Hours / Personal Projects)"
+        finding_type: risk
+        severity: medium
+        keywords: ["intellectual property", "inventions", "irrevocably", "outside working hours", "personal equipment"]
+        patterns: ["whether or not.{0,40}(outside|working hours)", "irrevocably.{0,20}assign"]
+        rationale: "Overbroad IP clauses can claim ownership of personal side projects created outside company time."
+        requires_review: true
+
+      - id: emp_variable_discretion
+        title: "Unilateral Variable Pay / Policy Modification"
+        finding_type: ambiguity
+        severity: medium
+        keywords: ["sole discretion", "modify", "variable pay", "clawback"]
+        patterns: ["(modify|change|amend).{0,40}sole discretion", "variable\\s+pay.{0,40}discretion"]
+        rationale: "Discretionary variable pay or unilateral policy changes reduce compensation certainty."
+        requires_review: false
+
+  insurance:
+    display_name: "Health / General Insurance Policy"
+    rules:
+      - id: ins_room_rent_capping
+        title: "Room Rent Sub-Limit / Proportionate Deduction"
+        finding_type: risk
+        severity: high
+        keywords: ["room rent", "sub-limit", "proportionate deduction", "room rent cap"]
+        patterns: ["(\\d+\\.?\\d*)\\s*%\\s*of\\s*(sum insured|si)", "proportionate\\s+deduction", "room\\s+rent.{0,30}(cap|capped)"]
+        rationale: "Room rent caps often trigger proportionate deductions across associated surgery, doctor, and diagnostic bills."
+        requires_review: true
+
+      - id: ins_waiting_period
+        title: "Pre-Existing Disease (PED) & Specific Waiting Periods"
+        finding_type: risk
+        severity: high
+        keywords: ["waiting period", "pre-existing", "ped", "specific illnesses"]
+        patterns: ["(24|36|48)\\s*months?.{0,35}(pre[- ]?existing|waiting|specific)", "waiting\\s+period.{0,30}(months|years)"]
+        rationale: "Waiting periods exclude claims for pre-existing or listed conditions until continuous renewal completes."
+        requires_review: true
+
+      - id: ins_copay
+        title: "Co-Payment / Deductible Requirement"
+        finding_type: risk
+        severity: high
+        keywords: ["co-pay", "copay", "co-payment", "deductible"]
+        patterns: ["co[- ]?pay(ment)?.{0,25}(\\d+)\\s*%", "(\\d+)\\s*%\\s*(mandatory\\s+)?co[- ]?pay"]
+        rationale: "Mandatory co-pay shifts a fixed percentage of every admissible claim onto the policyholder."
+        requires_review: true
+
+      - id: ins_exclusions
+        title: "Permanent Exclusions & Non-Payable Items"
+        finding_type: risk
+        severity: medium
+        keywords: ["permanently excluded", "not payable", "consumables", "cosmetic"]
+        patterns: ["permanent(ly)?\\s+exclu", "we\\s+shall\\s+not\\s+be\\s+liable"]
+        rationale: "Permanent exclusions and non-payable consumables can reduce actual claim settlement."
+        requires_review: true
+
+      - id: ins_intimation_deadline
+        title: "Strict Claim Intimation Window"
+        finding_type: ambiguity
+        severity: medium
+        keywords: ["intimation", "notify", "within 24 hours", "within 48 hours"]
+        patterns: ["within\\s+(24|48|72)\\s*hours", "submit.{0,25}within\\s+\\d+\\s*days"]
+        rationale: "Missing strict intimation windows may delay or jeopardize claim approval."
+        requires_review: false

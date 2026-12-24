@@ -1,8 +1,9 @@
-# Day 1–4 — Foundation, PDF Ingestion, Dense & Hybrid Retrieval Dependencies
+# Day 1–5 — Foundation, Ingestion, Retrieval & Risk Verification Dependencies
 fastapi>=0.115.0,<1.0.0
 uvicorn[standard]>=0.30.0,<1.0.0
 pydantic>=2.7.0,<3.0.0
 python-multipart>=0.0.9,<1.0.0
+PyYAML>=6.0.1,<7.0.0
 SQLAlchemy>=2.0.30,<3.0.0
 alembic>=1.13.2,<2.0.0
 psycopg[binary]>=3.2.0,<4.0.0

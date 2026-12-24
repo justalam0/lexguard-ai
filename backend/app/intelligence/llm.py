@@ -196,12 +196,20 @@ class LLMAdapter:
         summary = " ".join(c.text for c in claims)
         return LLMAnswerDraft(status="answered", summary=summary, claims=claims)
 
-    def answer_question(self, question: str, evidence_items: list[dict[str, Any]]) -> tuple[LLMAnswerDraft, str | None]:
+    def answer_question(
+        self,
+        question: str,
+        evidence_items: list[dict[str, Any]],
+        *,
+        system_prompt: str | None = None,
+        user_prompt: str | None = None,
+    ) -> tuple[LLMAnswerDraft, str | None]:
         if self.provider in {"gemini", "nvidia"}:
             blocks = "\n\n---\n\n".join(f"[{it['chunk_id']}]\n{it.get('raw_text', '')}" for it in evidence_items)
-            user_prompt = f"QUESTION: {question}\n\n<evidence>\n{blocks}\n</evidence>\n\nReturn JSON only."
+            prompt_sys = system_prompt or SYSTEM_PROMPT_DENSE_QA
+            prompt_usr = user_prompt or f"QUESTION: {question}\n\n<evidence>\n{blocks}\n</evidence>\n\nReturn JSON only."
             try:
-                raw_obj = self.generate_json(SYSTEM_PROMPT_DENSE_QA, user_prompt)
+                raw_obj = self.generate_json(prompt_sys, prompt_usr)
                 draft = LLMAnswerDraft.model_validate(raw_obj)
                 return draft, None
             except Exception as exc:

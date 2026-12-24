@@ -101,8 +101,13 @@ class Audit(Base):
     clauses_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     clauses_scanned: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     coverage_ratio: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    findings_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    high_risk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    dropped_claims_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    prompt_injection_flags: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Finding(Base):
@@ -112,8 +117,15 @@ class Finding(Base):
     audit_id: Mapped[str] = mapped_column(String(36), ForeignKey("audits.id", ondelete="CASCADE"), index=True, nullable=False)
     owner_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
     rule_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), default="", nullable=False)
+    finding_type: Mapped[str] = mapped_column(String(32), default="risk", nullable=False)
     severity: Mapped[str] = mapped_column(String(16), default="medium", nullable=False)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    citation_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    raw_quote: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    support_status: Mapped[str] = mapped_column(String(32), default="supported", nullable=False)
+    verification_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
     requires_review: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
@@ -123,9 +135,11 @@ class Claim(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     document_id: Mapped[str] = mapped_column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), index=True, nullable=False)
     owner_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    audit_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("audits.id", ondelete="CASCADE"), index=True, nullable=True)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     evidence_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     support_status: Mapped[str] = mapped_column(String(32), default="supported", nullable=False)
+    verification_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
 
 
 class Citation(Base):
@@ -140,3 +154,5 @@ class Citation(Base):
     end_line: Mapped[int] = mapped_column(Integer, nullable=False)
     raw_quote: Mapped[str] = mapped_column(Text, default="", nullable=False)
     bboxes: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    spans: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    ocr_uncertain: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
