@@ -90,4 +90,6 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return apiFetch<LegalSource[]>(`/policy/sources${suffix}`);
   },
+
+  getBenchmark: () => apiFetch<Record<string, any>>("/evaluation/benchmark"),
 };

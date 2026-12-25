@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FileText, LogOut, Scale, ShieldCheck } from "lucide-react";
+import { BarChart3, FileText, LogOut, Scale, ShieldCheck } from "lucide-react";
 import { clearSession, getStoredUser } from "@/lib/auth";
 import type { User } from "@/lib/types";
 
@@ -53,6 +53,7 @@ export default function Navbar() {
         <nav className="hidden sm:flex items-center gap-1">
           {navItem("/", "Documents", <FileText className="w-4 h-4" />)}
           {navItem("/policy", "Policy Sources", <Scale className="w-4 h-4" />)}
+          {navItem("/evaluation", "Evaluation", <BarChart3 className="w-4 h-4" />)}
         </nav>
 
         <div className="flex items-center gap-3 text-sm">

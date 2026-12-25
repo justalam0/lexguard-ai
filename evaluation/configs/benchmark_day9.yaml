@@ -1,0 +1,38 @@
+# LexGuard AI — Day 09 Frozen Evaluation Configuration
+# Prepared by Mohd Mehtab Alam
+# Policy: NEVER tune prompts, rules, or retrieval parameters on the held-out test split.
+
+version: "1.0.0"
+no_test_tuning: true
+splits:
+  dev:
+    docs: 3
+    questions_file: "evaluation/datasets/dev_questions.jsonl"
+  test:
+    docs: 3
+    questions_file: "evaluation/datasets/test_questions.jsonl"
+
+evidence_annotations_file: "evaluation/datasets/evidence_annotations.jsonl"
+risk_annotations_file: "evaluation/datasets/risk_annotations.jsonl"
+
+retrieval:
+  dense_k: 20
+  bm25_k: 20
+  rrf_k: 60
+  rerank_candidates_k: 15
+  top_k: 5
+  max_evidence_tokens: 1600
+
+adapters:
+  embedding_provider: "local_hash"
+  embedding_dim: 384
+  reranker_provider: "local"
+  llm_provider: "extractive_local"
+  ocr_provider: "none"
+  ragas_judge: "not_run_offline_no_llm_key"
+
+pipelines:
+  - direct_llm
+  - dense_rag
+  - hybrid_rag
+  - hybrid_rerank_verify

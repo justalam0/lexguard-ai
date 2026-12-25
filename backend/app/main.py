@@ -11,7 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.api import audits, auth, chat, citations, documents, policy, report
+from app.api import audits, auth, chat, citations, documents, evaluation, policy, report
 from app.config import get_settings, validate_security_config
 from app.db import get_engine, get_session_factory, init_db
 from app.legal.sources import seed_legal_sources
@@ -82,6 +82,7 @@ def create_app() -> FastAPI:
     app.include_router(report.router)
     app.include_router(citations.router)
     app.include_router(policy.router)
+    app.include_router(evaluation.router)
     return app
 
 

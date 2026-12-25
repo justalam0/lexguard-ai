@@ -1,0 +1,245 @@
+{
+  "generated_at": "2026-12-25T10:08:59.834417+00:00",
+  "author": "Mohd Mehtab Alam",
+  "config": {
+    "version": "1.0.0",
+    "no_test_tuning": true,
+    "splits": {
+      "dev": {
+        "docs": 3,
+        "questions_file": "evaluation/datasets/dev_questions.jsonl"
+      },
+      "test": {
+        "docs": 3,
+        "questions_file": "evaluation/datasets/test_questions.jsonl"
+      }
+    },
+    "evidence_annotations_file": "evaluation/datasets/evidence_annotations.jsonl",
+    "risk_annotations_file": "evaluation/datasets/risk_annotations.jsonl",
+    "retrieval": {
+      "dense_k": 20,
+      "bm25_k": 20,
+      "rrf_k": 60,
+      "rerank_candidates_k": 15,
+      "top_k": 5,
+      "max_evidence_tokens": 1600
+    },
+    "adapters": {
+      "embedding_provider": "local_hash",
+      "embedding_dim": 384,
+      "reranker_provider": "local",
+      "llm_provider": "extractive_local",
+      "ocr_provider": "none",
+      "ragas_judge": "not_run_offline_no_llm_key"
+    },
+    "pipelines": [
+      "direct_llm",
+      "dense_rag",
+      "hybrid_rag",
+      "hybrid_rerank_verify"
+    ]
+  },
+  "dataset": {
+    "split_overlap_count": 0,
+    "dev": {
+      "docs": 3,
+      "questions": 4,
+      "answerable": 3,
+      "unanswerable": 1,
+      "evidence_annotations": 3,
+      "risk_labels": 9
+    },
+    "test": {
+      "docs": 3,
+      "questions": 4,
+      "answerable": 3,
+      "unanswerable": 1,
+      "evidence_annotations": 3,
+      "risk_labels": 6
+    },
+    "hashes": {
+      "manifest": "93f1d380cf97f897",
+      "dev_questions": "ed8b7f1fb633f5ce",
+      "test_questions": "0d306e50181fbb1e",
+      "evidence_annotations": "1897aea729c3b34c",
+      "risk_annotations": "d38eaeb15c69da71",
+      "config": "30a7c10017247ee6"
+    }
+  },
+  "pipelines": {
+    "dev": {
+      "direct_llm": {
+        "queries": 4,
+        "recall_at_5": null,
+        "recall_at_10": null,
+        "mrr": null,
+        "citation_accuracy": null,
+        "unsupported_claim_rate": 1.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": null,
+        "median_latency_ms": 0.0,
+        "p95_latency_ms": 0.0
+      },
+      "dense_rag": {
+        "queries": 4,
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0,
+        "citation_accuracy": 1.0,
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": 1.0,
+        "median_latency_ms": 13.69,
+        "p95_latency_ms": 21.99
+      },
+      "hybrid_rag": {
+        "queries": 4,
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0,
+        "citation_accuracy": 1.0,
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": 1.0,
+        "median_latency_ms": 13.2,
+        "p95_latency_ms": 15.34
+      },
+      "hybrid_rerank_verify": {
+        "queries": 4,
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0,
+        "citation_accuracy": 1.0,
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": 1.0,
+        "median_latency_ms": 16.35,
+        "p95_latency_ms": 20.54
+      }
+    },
+    "test": {
+      "direct_llm": {
+        "queries": 4,
+        "recall_at_5": null,
+        "recall_at_10": null,
+        "mrr": null,
+        "citation_accuracy": null,
+        "unsupported_claim_rate": 1.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": null,
+        "median_latency_ms": 0.0,
+        "p95_latency_ms": 0.0
+      },
+      "dense_rag": {
+        "queries": 4,
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0,
+        "citation_accuracy": 1.0,
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": 1.0,
+        "median_latency_ms": 11.71,
+        "p95_latency_ms": 13.47
+      },
+      "hybrid_rag": {
+        "queries": 4,
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0,
+        "citation_accuracy": 1.0,
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": 1.0,
+        "median_latency_ms": 12.69,
+        "p95_latency_ms": 13.93
+      },
+      "hybrid_rerank_verify": {
+        "queries": 4,
+        "recall_at_5": 1.0,
+        "recall_at_10": 1.0,
+        "mrr": 1.0,
+        "citation_accuracy": 1.0,
+        "unsupported_claim_rate": 0.0,
+        "abstention_accuracy": 1.0,
+        "faithfulness_proxy": 1.0,
+        "median_latency_ms": 13.88,
+        "p95_latency_ms": 15.25
+      }
+    }
+  },
+  "risk_audit": {
+    "dev": {
+      "docs": 3,
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positives": [],
+      "false_negatives": []
+    },
+    "test": {
+      "docs": 3,
+      "tp": 6,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1": 0.9231,
+      "false_positives": [
+        [
+          "test_rental_01",
+          "rent_security_deposit"
+        ]
+      ],
+      "false_negatives": []
+    }
+  },
+  "adversarial_verifier": {
+    "total": 5,
+    "caught": 5,
+    "catch_rate": 1.0,
+    "cases": [
+      {
+        "case": "fabricated_evidence_id",
+        "support_status": "unsupported",
+        "reason": "Fabricated or out-of-scope evidence_ids rejected: ['chunk_fake_99'].",
+        "caught": true
+      },
+      {
+        "case": "altered_amount",
+        "support_status": "unsupported",
+        "reason": "Numeric mismatch: values ['250000'] absent from cited evidence.",
+        "caught": true
+      },
+      {
+        "case": "altered_date_or_duration",
+        "support_status": "unsupported",
+        "reason": "Numeric mismatch: values ['15'] absent from cited evidence.",
+        "caught": true
+      },
+      {
+        "case": "dropped_exception_proviso",
+        "support_status": "unsupported",
+        "reason": "Negation conflict: claim introduces ['cannot'] absent from cited evidence.",
+        "caught": true
+      },
+      {
+        "case": "flipped_negation",
+        "support_status": "partially_supported",
+        "reason": "Verified against ['chunk_adv_01'] (overlap=1.00). Source contains a modifying exception/proviso \u2014 review full clause.",
+        "caught": true
+      }
+    ]
+  },
+  "ocr_edge": {
+    "filename": "edge_scanned_rental.pdf",
+    "has_uncertain_ocr": true,
+    "warnings": [
+      "Page 1 requires OCR, but no local OCR engine is available; content is explicitly marked uncertain."
+    ]
+  },
+  "notes": "Offline deterministic benchmark using local_hash embeddings, local reranker, and extractive_local generation. Ragas LLM-as-a-judge was NOT run without an API key."
+}
