@@ -71,6 +71,10 @@ export const api = {
   triggerAudit: (id: string) =>
     apiFetch<Audit>(`/documents/${id}/audit`, { method: "POST", body: JSON.stringify({ batch_size: 8 }) }),
   listAudits: (id: string) => apiFetch<Audit[]>(`/documents/${id}/audits`),
+  getSignedReportUrl: async (auditId: string): Promise<string> => {
+    const data = await apiFetch<{ url: string }>(`/audits/${auditId}/report/signed-url`);
+    return `${API_BASE}${data.url}`;
+  },
 
   chat: (id: string, question: string, language: Language) =>
     apiFetch<AnswerResponse>(`/documents/${id}/chat`, {

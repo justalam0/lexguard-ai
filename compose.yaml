@@ -1,4 +1,4 @@
-# LexGuard AI — Day 1 Infrastructure Services (Postgres, Qdrant, Redis)
+# LexGuard AI — Full-Stack Compose Configuration (Day 8)
 # Prepared by Mohd Mehtab Alam
 services:
   postgres:
@@ -46,7 +46,92 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-in-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lexguard}:${POSTGRES_PASSWORD:-lexguard_dev_pw}@postgres:5432/${POSTGRES_DB:-lexguard}
+      QDRANT_MODE: server
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      TASK_EAGER: ${TASK_EAGER:-false}
+      STORAGE_LOCAL_ROOT: /app/storage/private
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    ports:
+      - "8000:8000"
+    volumes:
+      - private_storage:/app/storage/private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-in-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lexguard}:${POSTGRES_PASSWORD:-lexguard_dev_pw}@postgres:5432/${POSTGRES_DB:-lexguard}
+      QDRANT_MODE: server
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      TASK_EAGER: "false"
+      STORAGE_LOCAL_ROOT: /app/storage/private
+    volumes:
+      - private_storage:/app/storage/private
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect ping -d celery@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
   qdrant_storage:
   redis_data:
+  private_storage:

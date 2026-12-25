@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.db import get_db
 from app.models.entities import Audit, User
+from app.rate_limit import enforce_rate_limit
 from app.repositories.audits import (
     get_audit_for_owner,
     get_citations_by_ids,
@@ -86,10 +87,12 @@ def _serialize_audit(db: Session, audit: Audit, owner_id: str) -> AuditOut:
 @router.post("/documents/{document_id}/audit", response_model=AuditOut, status_code=status.HTTP_201_CREATED)
 def trigger_audit(
     document_id: str,
+    request: Request,
     payload: AuditRequest = AuditRequest(),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "heavy")
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")

@@ -60,3 +60,30 @@ class PrivateStorage:
             path.unlink()
             return True
         return False
+
+    def put_report(self, owner_id: str, document_id: str, audit_id: str, pdf_bytes: bytes) -> str:
+        owner = self._safe_owner(owner_id)
+        safe_doc = self._safe_owner(document_id)
+        safe_audit = self._safe_owner(audit_id)
+        file_key = f"owners/{owner}/reports/{safe_doc}/audit_{safe_audit}.pdf"
+        target = self._safe_resolve(file_key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(pdf_bytes)
+        return file_key
+
+    def delete_document_reports(self, owner_id: str, document_id: str) -> int:
+        owner = self._safe_owner(owner_id)
+        safe_doc = self._safe_owner(document_id)
+        report_dir = self._safe_resolve(f"owners/{owner}/reports/{safe_doc}")
+        if not report_dir.is_dir():
+            return 0
+        removed = 0
+        for p in list(report_dir.glob("*.pdf")):
+            if p.is_file():
+                p.unlink()
+                removed += 1
+        try:
+            report_dir.rmdir()
+        except OSError:
+            pass
+        return removed

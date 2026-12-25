@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from app.db import get_db
 from app.ingestion.indexer import index_document_chunks
 from app.ingestion.pdf_parser import PDFValidationError, validate_pdf_bytes
 from app.models.entities import Document, User
+from app.rate_limit import enforce_rate_limit
 from app.repositories.chunks import count_lines_and_chunks, list_chunks_for_document, list_lines_for_document
 from app.repositories.documents import (
     create_document,
@@ -59,6 +60,7 @@ def _doc_dict(d: Document, db: Session | None = None) -> dict:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def upload_document(
+    request: Request,
     file: UploadFile = File(...),
     title: str | None = Form(default=None),
     doc_type: str = Form(default="rental"),
@@ -66,6 +68,7 @@ async def upload_document(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "upload")
     content = await file.read()
     try:
         page_count = validate_pdf_bytes(content)
@@ -282,10 +285,20 @@ def delete_document(document_id: str, current_user: User = Depends(get_current_u
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    file_deleted = PrivateStorage().delete(doc.file_key, expected_owner_id=current_user.id)
+    storage = PrivateStorage()
+    file_deleted = storage.delete(doc.file_key, expected_owner_id=current_user.id)
+    reports_deleted = storage.delete_document_reports(current_user.id, doc.id)
+    vectors_deleted = False
     try:
         get_vector_store().delete_document_vectors(owner_id=current_user.id, document_id=doc.id)
+        vectors_deleted = True
     except Exception:
-        pass
+        vectors_deleted = False
     delete_document_for_owner(db, doc.id, current_user.id)
-    return {"deleted": True, "document_id": document_id, "file_deleted": file_deleted}
+    return {
+        "deleted": True,
+        "document_id": document_id,
+        "file_deleted": file_deleted,
+        "reports_deleted": reports_deleted,
+        "vectors_deleted": vectors_deleted,
+    }

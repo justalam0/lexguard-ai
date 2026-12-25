@@ -31,11 +31,20 @@ _load_dotenv(REPO_ROOT / ".env")
 class Settings:
     app_env: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
     app_name: str = field(default_factory=lambda: os.getenv("APP_NAME", "LexGuard AI"))
-    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.7.0-day7"))
+    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.8.0-day8"))
     author: str = "Mohd Mehtab Alam"
 
     secret_key: str = field(default_factory=lambda: os.getenv("SECRET_KEY", "dev-only-change-me-in-production"))
     access_token_expire_minutes: int = field(default_factory=lambda: int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "120")))
+
+    # Day 8 — Rate limiting controls
+    rate_limit_enabled: bool = field(
+        default_factory=lambda: os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
+    )
+    rate_limit_auth_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_AUTH_PER_MIN", "20")))
+    rate_limit_upload_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_UPLOAD_PER_MIN", "12")))
+    rate_limit_heavy_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_HEAVY_PER_MIN", "30")))
+    rate_limit_default_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_DEFAULT_PER_MIN", "120")))
 
     database_url: str = field(
         default_factory=lambda: os.getenv("DATABASE_URL", f"sqlite:///{(REPO_ROOT / 'lexguard.db').as_posix()}")
@@ -100,3 +109,19 @@ def get_settings() -> Settings:
 
 def reset_settings_cache() -> None:
     get_settings.cache_clear()
+
+
+_WEAK_SECRET_MARKERS = {"dev-only-change-me-in-production", "change-this-to-a-long-random-secret-key", "secret", "changeme"}
+
+
+def validate_security_config(settings: Settings | None = None) -> None:
+    """Fail closed in production if SECRET_KEY is missing, weak, or left as a template placeholder."""
+    cfg = settings or get_settings()
+    if cfg.app_env.lower() in {"production", "prod"}:
+        if not cfg.secret_key or len(cfg.secret_key) < 32 or cfg.secret_key.lower() in _WEAK_SECRET_MARKERS:
+            raise RuntimeError(
+                "Refusing to start in production with a weak or default SECRET_KEY. "
+                "Provide a unique random SECRET_KEY of at least 32 characters."
+            )
+        if "*" in cfg.cors_origins:
+            raise RuntimeError("Wildcard CORS origin '*' is disallowed in production.")

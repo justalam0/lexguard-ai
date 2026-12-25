@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.intelligence.generator import generate_grounded_answer
 from app.models.entities import ChatMessage, User
+from app.rate_limit import enforce_rate_limit
 from app.repositories.documents import get_document_for_owner
 from app.retrieval.vector_store import ModelMismatchError
 from app.schemas.answer import AnswerResponse, ChatRequest
@@ -22,9 +23,11 @@ router = APIRouter(tags=["chat"])
 def chat_with_document(
     document_id: str,
     payload: ChatRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limit(request, "heavy")
     doc = get_document_for_owner(db, document_id, current_user.id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Document not found.")

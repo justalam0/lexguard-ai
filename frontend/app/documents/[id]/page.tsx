@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, MessageSquare, Play, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Download, MessageSquare, Play, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
 import type { Audit, ChatMessage, Citation, DocumentItem, Language } from "@/lib/types";
 import ProcessingStatus from "@/components/ProcessingStatus";
@@ -94,6 +94,17 @@ export default function DocumentDetailPage() {
     }
   }
 
+  async function handleDownloadReport() {
+    if (!audit) return;
+    setError(null);
+    try {
+      const url = await api.getSignedReportUrl(audit.id);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to export audit report.");
+    }
+  }
+
   const findings = (audit?.findings || []).filter((f) => sevFilter === "all" || f.severity === sevFilter);
 
   return (
@@ -113,6 +124,11 @@ export default function DocumentDetailPage() {
             <Play className="w-3.5 h-3.5" />
             {runningAudit ? "Auditing all clauses..." : audit ? "Re-run Full Audit" : "Run Risk Audit"}
           </button>
+          {audit && (
+            <button type="button" onClick={handleDownloadReport} className="px-3.5 py-1.5 rounded-md border border-navy-900 text-navy-900 hover:bg-slate-100 text-xs font-semibold inline-flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" /> Export PDF Report
+            </button>
+          )}
         </div>
       </div>
 
