@@ -31,7 +31,7 @@ _load_dotenv(REPO_ROOT / ".env")
 class Settings:
     app_env: str = field(default_factory=lambda: os.getenv("APP_ENV", "development"))
     app_name: str = field(default_factory=lambda: os.getenv("APP_NAME", "LexGuard AI"))
-    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "0.8.0-day8"))
+    app_version: str = field(default_factory=lambda: os.getenv("APP_VERSION", "1.0.0"))
     author: str = "Mohd Mehtab Alam"
 
     secret_key: str = field(default_factory=lambda: os.getenv("SECRET_KEY", "dev-only-change-me-in-production"))
