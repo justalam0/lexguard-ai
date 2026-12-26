@@ -45,7 +45,6 @@ class CitationOut(BaseModel):
 
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=2000)
-    language: Literal["en", "hi"] = "en"
     retrieval_mode: Literal["dense", "bm25", "hybrid", "hybrid_rerank"] = "hybrid_rerank"
     top_k: int = Field(default=5, ge=1, le=12)
 
@@ -53,9 +52,6 @@ class ChatRequest(BaseModel):
 class AnswerResponse(BaseModel):
     status: SupportStatus
     answer: str
-    answer_en: str = ""
-    answer_hi: str | None = None
-    language: Literal["en", "hi"] = "en"
     claims: list[ClaimOut] = Field(default_factory=list)
     citations: list[CitationOut] = Field(default_factory=list)
     requires_review: bool = False

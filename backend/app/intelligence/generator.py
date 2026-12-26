@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.intelligence.citation_verifier import verify_claim
 from app.intelligence.llm import LLMAdapter
 from app.intelligence.prompts import SYSTEM_GROUNDED_QA, build_qa_user_prompt, detect_prompt_injection
-from app.intelligence.translator import to_hindi_explanation
 from app.repositories.audits import create_citation_from_chunk, record_claim
 from app.retrieval.pipeline import retrieve_evidence
 from app.schemas.answer import AnswerResponse, CitationOut, ClaimOut
@@ -19,7 +18,6 @@ def generate_grounded_answer(
     owner_id: str,
     document_id: str,
     question: str,
-    language: str = "en",
     retrieval_mode: str = "hybrid_rerank",
     top_k: int = 5,
     dense_k: int = 20,
@@ -46,14 +44,9 @@ def generate_grounded_answer(
     warnings: list[str] = list(ret_meta.get("warnings", []))
 
     if not evidence:
-        msg_en = "Insufficient evidence in this document to answer this question."
-        msg_hi = to_hindi_explanation(msg_en)
         return AnswerResponse(
             status="abstained",
-            answer=msg_hi if language == "hi" else msg_en,
-            answer_en=msg_en,
-            answer_hi=msg_hi,
-            language="hi" if language == "hi" else "en",
+            answer="Insufficient evidence in this document to answer this question.",
             claims=[],
             citations=[],
             requires_review=False,
@@ -74,14 +67,9 @@ def generate_grounded_answer(
 
     meta = {**ret_meta, "llm_model": adapter.model_id}
     if draft.status == "insufficient_evidence" or not draft.claims:
-        msg_en = draft.summary or "Insufficient evidence in this document to answer this question."
-        msg_hi = to_hindi_explanation(msg_en)
         return AnswerResponse(
             status="abstained",
-            answer=msg_hi if language == "hi" else msg_en,
-            answer_en=msg_en,
-            answer_hi=msg_hi,
-            language="hi" if language == "hi" else "en",
+            answer=draft.summary or "Insufficient evidence in this document to answer this question.",
             claims=[],
             citations=[],
             requires_review=False,
@@ -164,14 +152,10 @@ def generate_grounded_answer(
         db.commit()
 
     status = "partially_supported" if any(c.support_status == "partially_supported" for c in verified_claims) else "supported"
-    answer_en = " ".join(c.text for c in verified_claims)
-    answer_hi = to_hindi_explanation(answer_en)
+    answer = " ".join(c.text for c in verified_claims)
     return AnswerResponse(
         status=status,  # type: ignore[arg-type]
-        answer=answer_hi if language == "hi" else answer_en,
-        answer_en=answer_en,
-        answer_hi=answer_hi,
-        language="hi" if language == "hi" else "en",
+        answer=answer,
         claims=verified_claims,
         citations=citations,
         requires_review=requires_review,

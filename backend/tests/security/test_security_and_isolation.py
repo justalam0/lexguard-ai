@@ -136,7 +136,7 @@ def test_cross_user_isolation_fails_closed_everywhere(sec_env):
         assert resp.status_code == 404, f"{method} {path} leaked ({resp.status_code})"
 
     assert client.post(
-        f"/documents/{doc_id}/chat", headers=bob, json={"question": "What is the rent?", "language": "en"}
+        f"/documents/{doc_id}/chat", headers=bob, json={"question": "What is the rent?"}
     ).status_code == 404
     assert client.post(f"/documents/{doc_id}/audit", headers=bob, json={"batch_size": 8}).status_code == 404
     assert client.post(f"/documents/{doc_id}/policy-compare", headers=bob, json={}).status_code == 404

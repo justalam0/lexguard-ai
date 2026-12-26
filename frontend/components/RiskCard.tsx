@@ -1,22 +1,20 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, ExternalLink, Info, ShieldAlert } from "lucide-react";
-import type { Citation, Finding, Language } from "@/lib/types";
+import type { Citation, Finding } from "@/lib/types";
 
 interface Props {
   finding: Finding;
-  language: Language;
   selected?: boolean;
   onSelectCitation: (citation: Citation) => void;
 }
 
-export default function RiskCard({ finding, language, selected, onSelectCitation }: Props) {
+export default function RiskCard({ finding, selected, onSelectCitation }: Props) {
   const sevMap: Record<string, string> = {
     high: "bg-red-100 text-red-800 border-red-200",
     medium: "bg-amber-100 text-amber-800 border-amber-200",
     low: "bg-emerald-100 text-emerald-800 border-emerald-200",
   };
-  const explanation = language === "hi" && finding.rationale_hi ? finding.rationale_hi : finding.rationale;
 
   return (
     <div
@@ -46,7 +44,7 @@ export default function RiskCard({ finding, language, selected, onSelectCitation
       </div>
 
       <h4 className="text-sm font-semibold text-navy-900 mb-1">{finding.title}</h4>
-      <p className="text-xs text-slate-700 leading-relaxed mb-2">{explanation}</p>
+      <p className="text-xs text-slate-700 leading-relaxed mb-2">{finding.rationale}</p>
 
       {/* Original English source quote is always retained verbatim */}
       <blockquote className="text-[11px] text-slate-600 italic bg-slate-50 border-l-2 border-slate-400 px-2.5 py-1.5 rounded-r mb-2">

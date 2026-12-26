@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session
 
 from app.intelligence.citation_verifier import verify_claim
 from app.intelligence.prompts import detect_prompt_injection
-from app.intelligence.translator import to_hindi_explanation
 from app.models.entities import Audit, Finding
 from app.repositories.audits import create_citation_from_chunk, record_claim
 from app.repositories.chunks import list_chunks_for_document
@@ -149,7 +148,6 @@ def run_full_clause_audit(
                     finding_type=rule.get("finding_type", "risk"),
                     severity=rule.get("severity", "medium"),
                     rationale=rationale,
-                    rationale_hi=to_hindi_explanation(rationale, context_key=rule["title"]),
                     evidence_ids=[ch.chunk_id],
                     citation_ids=[cit.id],
                     raw_quote=ver.repaired_quote or quote,
@@ -202,7 +200,6 @@ def run_full_clause_audit(
     audit.dropped_claims_count = dropped_claims
     audit.prompt_injection_flags = injection_flags
     audit.summary = summary
-    audit.summary_hi = to_hindi_explanation(summary)
     audit.completed_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(audit)

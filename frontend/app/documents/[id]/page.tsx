@@ -5,9 +5,8 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Download, MessageSquare, Play, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
-import type { Audit, ChatMessage, Citation, DocumentItem, Language } from "@/lib/types";
+import type { Audit, ChatMessage, Citation, DocumentItem } from "@/lib/types";
 import ProcessingStatus from "@/components/ProcessingStatus";
-import LanguageToggle from "@/components/LanguageToggle";
 import RiskCard from "@/components/RiskCard";
 import PdfViewer from "@/components/PdfViewer";
 import EvidencePanel from "@/components/EvidencePanel";
@@ -22,7 +21,6 @@ export default function DocumentDetailPage() {
   const [audit, setAudit] = useState<Audit | null>(null);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [activeTab, setActiveTab] = useState<"audit" | "chat">("audit");
-  const [language, setLanguage] = useState<Language>("en");
   const [sevFilter, setSevFilter] = useState("all");
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const [runningAudit, setRunningAudit] = useState(false);
@@ -119,7 +117,6 @@ export default function DocumentDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <LanguageToggle language={language} onChange={setLanguage} />
           <button type="button" onClick={handleRunAudit} disabled={!doc || doc.status !== "ready" || runningAudit} className="px-3.5 py-1.5 rounded-md bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40">
             <Play className="w-3.5 h-3.5" />
             {runningAudit ? "Auditing all clauses..." : audit ? "Re-run Full Audit" : "Run Risk Audit"}
@@ -165,7 +162,7 @@ export default function DocumentDetailPage() {
                         <div className="text-[10px] text-emerald-700">Dropped</div>
                       </div>
                     </div>
-                    <p className="text-slate-700 leading-relaxed">{language === "hi" && audit.summary_hi ? audit.summary_hi : audit.summary}</p>
+                    <p className="text-slate-700 leading-relaxed">{audit.summary}</p>
                     <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">{audit.disclaimer}</p>
                   </div>
 
@@ -182,7 +179,7 @@ export default function DocumentDetailPage() {
                       <div className="text-xs text-slate-500 bg-white border border-slate-200 rounded-lg p-4">No findings match this filter.</div>
                     ) : (
                       findings.map((f) => (
-                        <RiskCard key={f.id} finding={f} language={language} selected={activeCitation?.evidence_id === f.evidence_ids[0]} onSelectCitation={setActiveCitation} />
+                        <RiskCard key={f.id} finding={f} selected={activeCitation?.evidence_id === f.evidence_ids[0]} onSelectCitation={setActiveCitation} />
                       ))
                     )}
                   </div>
@@ -194,7 +191,7 @@ export default function DocumentDetailPage() {
               )}
             </div>
           ) : (
-            <ChatPanel documentId={docId} language={language} initialMessages={chatHistory} onSelectCitation={setActiveCitation} disabled={!doc || doc.status !== "ready"} />
+            <ChatPanel documentId={docId} initialMessages={chatHistory} onSelectCitation={setActiveCitation} disabled={!doc || doc.status !== "ready"} />
           )}
 
           <EvidencePanel citation={activeCitation} />

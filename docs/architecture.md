@@ -50,7 +50,7 @@ flowchart TD
 | Storage | `backend/app/storage.py` | Owner-isolated local private storage (`owners/{owner_id}/docs` and `reports`); path-traversal guards; swappable for S3/MinIO. |
 | Ingestion & OCR | `backend/app/ingestion/` | Signature/size/encryption/page-cap validation, PyMuPDF line extraction with bounding boxes, two-column reading order, OCR router with explicit uncertainty flags, cross-page clause chunker. |
 | Retrieval | `backend/app/retrieval/` | Legal-aware tokenizer, `BM25Plus`, normalized cached embeddings (`BAAI/bge-m3` or deterministic `local_hash_legal_v1_384`), Qdrant store with dimension/model mismatch guard, RRF (`k=60`), reranker adapter, exception-neighbor expansion. |
-| Intelligence & Verification | `backend/app/intelligence/` | Prompt-injection fencing/detection, structured LLM adapter (+ `extractive_local` fallback), fail-closed citation verifier, full-clause batch risk engine (`config/risk_rules.yaml`), EN/HI translator preserving exact numbers, policy comparison. |
+| Intelligence & Verification | `backend/app/intelligence/` | Prompt-injection fencing/detection, structured LLM adapter (+ `extractive_local` fallback), fail-closed citation verifier, full-clause batch risk engine (`config/risk_rules.yaml`), policy comparison. |
 | Policy KB | `backend/app/legal/`, `data/policy_sources/sources.json` | Versioned Indian policy references with provenance checksums, validity status (`verified` / `superseded` / `unknown`), applicability checks. |
 | Background Jobs | `backend/app/workers/` | Celery/Redis lifecycle (`queued -> parsing -> indexing -> ready -> auditing -> complete/failed`), progress tracking, retries, idempotency, `TASK_EAGER=true` local mode. |
 | PDF Reports | `backend/app/reports/render.py`, `api/report.py` | Downloadable `fpdf2` audit PDF with original quotes, `P{page}:L{start}-{end}` citations, coverage metrics, OCR/injection warnings, and non-legal-advice disclaimer. |
@@ -63,7 +63,7 @@ Alembic migrations `0001_initial` through `0006_day7_chat_history_and_hi` manage
 - `documents` (owner-scoped metadata, job status, progress, OCR warnings, checksum)
 - `extraction_lines` (exact `line_id`, page, reading order, bbox, OCR confidence)
 - `chunks` (clause heading/number, `line_ids`, multi-page `spans`, content hash)
-- `audits` & `findings` (coverage metrics, prompt-injection flags, severity, `support_status`, `requires_review`, Hindi rationale, policy comparison)
+- `audits` & `findings` (coverage metrics, prompt-injection flags, severity, `support_status`, `requires_review`, policy comparison)
 - `claims` & `citations` (authoritative evidence references linked to bboxes/spans)
 - `legal_sources` (versioned official Indian policy corpus)
 - `chat_messages` (document-scoped EN/HI conversation history)

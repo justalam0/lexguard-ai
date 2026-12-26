@@ -5,7 +5,6 @@ import type {
   ChatMessage,
   DocumentItem,
   DocumentStatus,
-  Language,
   LegalSource,
   User,
 } from "./types";
@@ -76,10 +75,10 @@ export const api = {
     return `${API_BASE}${data.url}`;
   },
 
-  chat: (id: string, question: string, language: Language) =>
+  chat: (id: string, question: string) =>
     apiFetch<AnswerResponse>(`/documents/${id}/chat`, {
       method: "POST",
-      body: JSON.stringify({ question, language, retrieval_mode: "hybrid_rerank" }),
+      body: JSON.stringify({ question, retrieval_mode: "hybrid_rerank" }),
     }),
   chatHistory: (id: string) => apiFetch<ChatMessage[]>(`/documents/${id}/chat`),
 

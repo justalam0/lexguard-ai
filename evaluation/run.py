@@ -431,7 +431,6 @@ def run_benchmark() -> dict[str, Any]:
                             owner_id=user.id,
                             document_id=doc_id,
                             question=q["question"],
-                            language="en",
                             retrieval_mode=mode,
                             top_k=int(ret_cfg["top_k"]),
                             dense_k=int(ret_cfg["dense_k"]),

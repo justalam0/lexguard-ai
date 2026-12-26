@@ -24,11 +24,10 @@ Use **strictly synthetic fixtures** from `data/fixtures/` (zero private data).
 - Click **Risk Audit** tab → show **100% clause coverage**, **3 risk flags** (`rent_lock_in`, `rent_security_deposit`, `rent_escalation`), and the non-legal-advice review disclaimer.
 - Click a citation chip (`P1:L...`) → show **PDF.js bounding-box highlight** jumping directly to the exact clause line on the PDF.
 
-### Step 3 — Grounded Q&A, Abstention & Hindi Toggle (45s)
+### Step 3 — Grounded Q&A & Abstention (35s)
 - Switch to **Grounded Q&A** tab and ask:
   1. `What is the security deposit and refund timeline?` → returns `SUPPORTED` with `INR 1,80,000`, `30 days`, and clickable `P1:L5-8`.
   2. `Does the agreement allow pets?` → returns **`ABSTAINED`** (never hallucinates absent clauses).
-- Toggle language to **हिंदी (Hindi)** → confirm numbers (`1,80,000`, `30`, `10%`, `6`) and verbatim English quotes remain preserved.
 
 ### Step 4 — Export Verified PDF Audit Report (20s)
 - Click **Export PDF Report** → opens downloaded PDF via short-lived signed URL (`300s`).

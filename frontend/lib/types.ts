@@ -1,5 +1,3 @@
-export type Language = "en" | "hi";
-
 export interface User {
   id: string;
   email: string;
@@ -76,7 +74,6 @@ export interface Finding {
   finding_type: string;
   severity: string;
   rationale: string;
-  rationale_hi?: string | null;
   evidence_ids: string[];
   citation_ids: string[];
   citations: Citation[];
@@ -104,7 +101,6 @@ export interface Audit {
   dropped_claims_count: number;
   prompt_injection_flags: string[];
   summary: string;
-  summary_hi?: string | null;
   disclaimer: string;
   findings: Finding[];
   created_at: string;
@@ -113,9 +109,6 @@ export interface Audit {
 export interface AnswerResponse {
   status: "supported" | "partially_supported" | "unsupported" | "abstained";
   answer: string;
-  answer_en: string;
-  answer_hi?: string | null;
-  language: Language;
   citations: Citation[];
   requires_review: boolean;
   warnings: string[];
@@ -126,9 +119,7 @@ export interface ChatMessage {
   id: string;
   document_id: string;
   role: "user" | "assistant";
-  language: Language;
   content: string;
-  content_hi?: string | null;
   status: string;
   citations: Citation[];
   requires_review: boolean;

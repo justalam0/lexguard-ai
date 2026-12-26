@@ -1,4 +1,4 @@
-"""Day 7 tests: EN/HI numeric preservation, signed PDF URL security, and document-scoped chat history."""
+"""Day 7 tests: signed PDF URL security and document-scoped chat history isolation."""
 
 from __future__ import annotations
 
@@ -13,8 +13,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
-
-from app.intelligence.translator import to_hindi_explanation, verify_translation_numbers  # noqa: E402
 
 FIXTURES = REPO_ROOT / "data" / "fixtures"
 
@@ -64,15 +62,7 @@ def _auth(client: TestClient, email: str, name: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-def test_hindi_explanation_preserves_numbers_and_qualifiers():
-    src = "Security deposit is INR 1,80,000 refundable within 30 days after handover."
-    hi = to_hindi_explanation(src, context_key="Security Deposit")
-    assert verify_translation_numbers(src, hi) is True
-    assert "180000" in hi or "1,80,000" in hi
-    assert "30" in hi
-
-
-def test_signed_url_chat_history_isolation_and_language_switch(d7_client: TestClient):
+def test_signed_url_and_chat_history_isolation(d7_client: TestClient):
     alice = _auth(d7_client, "alice@d7.local", "Alice")
     bob = _auth(d7_client, "bob@d7.local", "Bob")
 
@@ -87,12 +77,13 @@ def test_signed_url_chat_history_isolation_and_language_switch(d7_client: TestCl
     assert d7_client.get(f"/documents/{d1}/file").status_code == 401
     assert d7_client.get(f"/documents/{d1}/signed-url", headers=bob).status_code == 404
 
-    # Chat on doc 1 with Hindi switch preserves numbers + original English answer.
-    q1 = d7_client.post(f"/documents/{d1}/chat", headers=alice, json={"question": "What is the security deposit and refund timeline?", "language": "hi"})
+    # Grounded Q&A returns verified English answer with citations.
+    q1 = d7_client.post(f"/documents/{d1}/chat", headers=alice, json={"question": "What is the security deposit and refund timeline?"})
     assert q1.status_code == 200
     ans = q1.json()
-    assert ans["answer_en"] and ans["answer_hi"]
-    assert verify_translation_numbers(ans["answer_en"], ans["answer_hi"]) is True
+    assert ans["status"] == "supported"
+    assert ans["answer"]
+    assert "1,80,000" in ans["answer"]
 
     # Chat history is strictly scoped per document (no cross-document leak!).
     h1 = d7_client.get(f"/documents/{d1}/chat", headers=alice).json()

@@ -7,7 +7,7 @@ LexGuard AI is an end-to-end **AI Policy & Contract Auditor** tailored for India
 - **Risky / hidden clause flags** (lock-in periods, steep deposits, notice buyouts, non-competes, room-rent sub-limits, waiting periods, co-pays)
 - **Exact page & line citations** with interactive **PDF.js bounding-box highlights**
 - **Fail-closed claim verification** blocking fabricated evidence IDs, altered INR amounts/dates, and ungrounded answers (explicit `ABSTAINED` when unsupported)
-- **Plain-English explanations with English / Hindi toggle** preserving exact numbers and verbatim English quotes
+- **Plain-English explanations** preserving exact numbers and verbatim English quotes
 - **Downloadable PDF audit reports** with SHA-256 checksums, clause coverage, OCR/injection warnings, and legal review notice
 
 > **Disclaimer:** LexGuard AI produces automated screening flags only — **not definitive legal advice**. High-risk and uncertain findings require qualified human legal review.

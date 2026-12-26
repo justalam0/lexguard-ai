@@ -130,7 +130,7 @@ def test_end_to_end_smoke_and_audit_pdf_integrity(int_client: TestClient):
     chat = int_client.post(
         f"/documents/{doc_id}/chat",
         headers=headers,
-        json={"question": "What is the security deposit and refund timeline?", "language": "en"},
+        json={"question": "What is the security deposit and refund timeline?"},
     )
     assert chat.status_code == 200
     assert chat.json()["status"] in {"answered", "supported"}
