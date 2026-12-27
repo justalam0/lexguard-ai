@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
+from app.config import get_settings
 from app.db import get_db
 from app.ingestion.indexer import index_document_chunks
 from app.ingestion.pdf_parser import PDFValidationError, validate_pdf_bytes
@@ -29,7 +32,27 @@ from app.security import (
 from app.storage import PrivateStorage
 from app.workers.tasks import enqueue_ingest_job
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"])
+_UPLOAD_CHUNK_BYTES = 64 * 1024
+
+
+async def _read_upload_bounded(file: UploadFile, max_bytes: int) -> bytes:
+    """Stream upload in bounded chunks so oversized files cannot exhaust RAM."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(_UPLOAD_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"PDF exceeds maximum allowed upload size ({max_bytes // (1024 * 1024)} MB).",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _doc_dict(d: Document, db: Session | None = None) -> dict:
@@ -69,7 +92,8 @@ async def upload_document(
     db: Session = Depends(get_db),
 ):
     enforce_rate_limit(request, "upload")
-    content = await file.read()
+    max_bytes = get_settings().max_upload_mb * 1024 * 1024
+    content = await _read_upload_bounded(file, max_bytes)
     try:
         page_count = validate_pdf_bytes(content)
     except PDFValidationError as exc:
@@ -292,7 +316,8 @@ def delete_document(document_id: str, current_user: User = Depends(get_current_u
     try:
         get_vector_store().delete_document_vectors(owner_id=current_user.id, document_id=doc.id)
         vectors_deleted = True
-    except Exception:
+    except Exception as exc:
+        logger.warning("Vector cleanup failed for doc=%s owner=%s: %s", doc.id, current_user.id, exc)
         vectors_deleted = False
     delete_document_for_owner(db, doc.id, current_user.id)
     return {

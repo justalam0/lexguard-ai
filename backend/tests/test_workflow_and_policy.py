@@ -142,9 +142,23 @@ def test_policy_version_filter_superseded_and_contract_only_fallback(d6_env: Tes
     assert "NOT verified current legal advice" in body["disclaimer"]
     assert any(c["applicability_status"] == "contract_only_fallback" for c in body["comparisons"])
 
-    # Manual review workflow updates validity_status cleanly.
+    # Non-admin users MUST be denied (403) when trying to mutate the shared global policy KB.
     unknown_list = d6_env.get("/policy/sources", params={"validity_status": "unknown"}).json()
     assert len(unknown_list) >= 1
     sid = unknown_list[0]["id"]
+    denied = d6_env.post(f"/policy/sources/{sid}/review", headers=ah, json={"validity_status": "verified", "review_notes": "Attempt"})
+    assert denied.status_code == 403
+
+    # Admin user can complete the manual review workflow cleanly.
+    from app.db import get_session_factory
+    from app.models.entities import User
+    from sqlalchemy import select
+
+    db = get_session_factory()()
+    u = db.execute(select(User).where(User.email == "ins@d6.local")).scalar_one()
+    u.role = "admin"
+    db.commit()
+    db.close()
+
     rev = d6_env.post(f"/policy/sources/{sid}/review", headers=ah, json={"validity_status": "verified", "review_notes": "Checked portal"})
     assert rev.status_code == 200 and rev.json()["validity_status"] == "verified"

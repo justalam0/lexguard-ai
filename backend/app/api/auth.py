@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
+from app.config import get_settings
 from app.db import get_db
 from app.models.entities import User
 from app.rate_limit import enforce_rate_limit
@@ -28,18 +29,19 @@ class LoginIn(BaseModel):
 
 
 def _user_dict(u: User) -> dict:
-    return {"id": u.id, "email": u.email, "full_name": u.full_name}
+    return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role or "user"}
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db)):
     enforce_rate_limit(request, "auth")
     email = payload.email.strip().lower()
-    if "@" not in email:
+    if "@" not in email or "." not in email.split("@", 1)[-1]:
         raise HTTPException(status_code=400, detail="Valid email address required.")
     if db.execute(select(User).where(User.email == email)).scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Email is already registered.")
-    user = User(email=email, full_name=payload.full_name.strip(), password_hash=hash_password(payload.password))
+    role = "admin" if email in get_settings().admin_emails else "user"
+    user = User(email=email, full_name=payload.full_name.strip(), role=role, password_hash=hash_password(payload.password))
     db.add(user)
     db.commit()
     db.refresh(user)

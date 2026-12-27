@@ -1,7 +1,7 @@
 # LexGuard AI — Day 09 Evaluation & Benchmark Report
 
 **Prepared by:** Mohd Mehtab Alam  
-**Generated at:** `2026-12-25T10:08:59.834417+00:00`  
+**Generated at:** `2026-12-26T16:13:31.814890+00:00`  
 **Config version:** `1.0.0` (`no_test_tuning: True`)  
 **Adapters:** embeddings=`local_hash`, reranker=`local`, llm=`extractive_local`, ocr=`none`  
 
@@ -22,18 +22,18 @@
 | Architecture | Recall@5 | MRR | Citation Accuracy | Unsupported Claim Rate | Abstention Accuracy | Faithfulness (Lexical Proxy) | Median Latency | p95 Latency |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `direct_llm` | N/A | N/A | N/A | 1.000 | 1.000 | N/A | 0.0 ms | 0.0 ms |
-| `dense_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 13.69 ms | 21.99 ms |
-| `hybrid_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 13.2 ms | 15.34 ms |
-| `hybrid_rerank_verify` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 16.35 ms | 20.54 ms |
+| `dense_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 16.26 ms | 27.75 ms |
+| `hybrid_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 21.34 ms | 23.65 ms |
+| `hybrid_rerank_verify` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 26.14 ms | 34.06 ms |
 
 ## 2.2 Pipeline Comparison — Held-Out Test Split (`test`)
 
 | Architecture | Recall@5 | MRR | Citation Accuracy | Unsupported Claim Rate | Abstention Accuracy | Faithfulness (Lexical Proxy) | Median Latency | p95 Latency |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `direct_llm` | N/A | N/A | N/A | 1.000 | 1.000 | N/A | 0.0 ms | 0.0 ms |
-| `dense_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 11.71 ms | 13.47 ms |
-| `hybrid_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 12.69 ms | 13.93 ms |
-| `hybrid_rerank_verify` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 13.88 ms | 15.25 ms |
+| `dense_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 18.73 ms | 19.7 ms |
+| `hybrid_rag` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 22.58 ms | 23.29 ms |
+| `hybrid_rerank_verify` | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 | 22.23 ms | 23.96 ms |
 
 ## 3. Full-Clause Risk Audit F1
 
@@ -53,7 +53,7 @@
   - `altered_amount` → `unsupported` (caught=`True`): Numeric mismatch: values ['250000'] absent from cited evidence.
   - `altered_date_or_duration` → `unsupported` (caught=`True`): Numeric mismatch: values ['15'] absent from cited evidence.
   - `dropped_exception_proviso` → `unsupported` (caught=`True`): Negation conflict: claim introduces ['cannot'] absent from cited evidence.
-  - `flipped_negation` → `partially_supported` (caught=`True`): Verified against ['chunk_adv_01'] (overlap=1.00). Source contains a modifying exception/proviso — review full clause.
+  - `flipped_negation` → `unsupported` (caught=`True`): Negation dropped: claim omits ['not'] present in cited clause.
 - **OCR edge fixture (`edge_scanned_rental.pdf`):** `has_uncertain_ocr=True` (warnings: 1)
 
 ## 5. Manual Subset Review & Honest Limitations

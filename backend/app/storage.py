@@ -28,7 +28,7 @@ class PrivateStorage:
         if not file_key or ".." in Path(file_key).parts or file_key.startswith(("/", "\\")):
             raise StorageError("Invalid storage key.")
         candidate = (self.root / file_key).resolve()
-        if not str(candidate).startswith(str(self.root)):
+        if not candidate.is_relative_to(self.root):
             raise StorageError("Path escapes private storage root.")
         return candidate
 

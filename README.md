@@ -49,9 +49,24 @@ Generated reproducibly via `python evaluation/run.py` on frozen synthetic fixtur
 - **Full-Clause Risk Audit F1:** `dev = 1.000` (`TP=9, FP=0, FN=0`) • held-out **`test = 0.923`** (`TP=6, FP=1, FN=0` — honest FP preserved untouched, zero test-set tuning)
 - **Adversarial Verifier Suite:** **`5/5`** attacks caught (fabricated ID, altered INR amount, altered duration, dropped proviso, flipped negation)
 - **OCR Uncertainty Detection:** `edge_scanned_rental.pdf` flagged `has_uncertain_ocr=True`
-- **Test Suite:** **`43 passed, 0 failed`** (`python -m pytest backend/tests -v`)
+- **Test Suite:** **`44 passed, 0 failed`** (`python -m pytest backend/tests -v`)
 
 Full report, hashes & honest limitations: [reports/benchmark.md](reports/benchmark.md) • Raw JSONL: [evaluation/baselines/day9_raw_predictions.jsonl](evaluation/baselines/day9_raw_predictions.jsonl)
+
+### Phase 2 & 3 — Live Gemini (`gemini-3.5-flash-lite`) + Hard 30-PDF Multi-Page Benchmark
+
+Across **`30` synthetic 8-page PDFs (`240` pages, `734` chunks, `15 dev` / `15` held-out `test`, `0` overlap)** with near-duplicate keyword traps and cross-page exceptions:
+
+| Retrieval Mode (Held-out `test`, 15 queries) | Recall@1 | Recall@3 | Recall@5 | MRR | NDCG@5 | p95 Latency |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `bm25` (`BM25Plus`) | `0.867` | `1.000` | `1.000` | `0.933` | `0.951` | `3.41 ms` |
+| `dense` (`local_hash_legal_v1_384`) | `0.733` | `0.933` | `0.933` | `0.811` | `0.842` | `18.07 ms` |
+| `hybrid` (RRF `k=60`) | `0.800` | `1.000` | `1.000` | `0.900` | `0.926` | `19.77 ms` |
+| `hybrid_rerank` (`local_lexical_cross_v1`) | `0.733` | `1.000` | `1.000` | `0.867` | `0.902` | `19.93 ms` |
+
+- **Multi-Page Risk Audit F1 (`test`):** `P=0.727, R=1.000, F1=0.842` (`TP=24, FP=9, FN=0` — FPs caused by negated safe clauses like *"no minimum stay"* / *"no proportionate deductions"*)
+- **Live Gemini (`gemini-3.5-flash-lite`, `x-goog-api-key` header) on 12 tricky held-out `test` queries:** **`6/6`** answerable supported, **`6/6`** hard unanswerables properly **`ABSTAINED`**, **`0`** verifier drops, **`0`** fallbacks (`p95 = 4798.79 ms`)
+- **Live LLM Judge sanity check (Phase 2 starter set):** [reports/phase2_live_llm_benchmark.md](reports/phase2_live_llm_benchmark.md) • **Hard Benchmark Report:** [reports/phase3_hard_benchmark.md](reports/phase3_hard_benchmark.md)
 
 ---
 
@@ -97,7 +112,7 @@ For full-stack **Docker Compose** (Postgres + Qdrant + Redis + Celery + Backend 
 | `GET` | `/documents/{id}/signed-url`, `/documents/{id}/file` | Short-lived HMAC-signed private PDF access (`300s`) |
 | `POST` / `GET` | `/documents/{id}/audit`, `/audits`, `/audits/{id}` | Full-clause risk audit & verified findings |
 | `GET` | `/audits/{id}/report`, `/report/signed-url`, `/documents/{id}/report` | Downloadable `fpdf2` PDF audit report |
-| `POST` / `GET` | `/documents/{id}/chat` | Document-scoped grounded Q&A (EN/HI) & persistent chat history |
+| `POST` / `GET` | `/documents/{id}/chat` | Document-scoped grounded Q&A & persistent chat history |
 | `GET` | `/citations/{id}` | Owner-isolated citation resolution with bounding boxes |
 | `GET` / `POST` | `/policy/sources`, `/documents/{id}/policy-compare` | Versioned Indian policy KB & comparison |
 | `GET` | `/evaluation/benchmark` | Real Day 09 benchmark metrics JSON |
@@ -131,7 +146,7 @@ For full-stack **Docker Compose** (Postgres + Qdrant + Redis + Celery + Backend 
 
 ## Portfolio Highlights (Measured)
 - **Built LexGuard AI**, a full-stack legal & policy auditor (FastAPI, Next.js 15, Qdrant, SQLAlchemy/Alembic, Celery/Redis, `fpdf2`) combining `BM25Plus` + dense retrieval, RRF (`k=60`), reranking, and deterministic citation verification with bounding-box PDF.js highlights.
-- **Engineered fail-closed grounding & security:** multi-tenant `owner_id` isolation across DB/storage/vectors/reports, short-lived HMAC-signed URLs, prompt-injection fencing, sliding-window rate limiting, and cascade deletion cleanup — validated by **43 automated tests** (including security & integration suites).
+- **Engineered fail-closed grounding & security:** multi-tenant `owner_id` isolation across DB/storage/vectors/reports, admin RBAC on global policy writes, streaming upload size caps (`413`), short-lived HMAC-signed URLs, prompt-injection fencing, sliding-window rate limiting (no blind `X-Forwarded-For` trust), and cascade deletion cleanup — validated by **44 automated tests** (including security & integration suites).
 - **Shipped reproducible evaluation harness** across frozen `dev`/`test` splits (`0` doc overlap), measuring `Recall@5 = 1.000`, `Citation Accuracy = 1.000`, `Abstention = 1.000`, `Risk F1 = 0.923` (held-out `test`, `FP=1` disclosed), `5/5` adversarial verifier checks, and `15.25 ms` `p95` retrieval+QA latency on offline adapters.
 
 ## License & Author

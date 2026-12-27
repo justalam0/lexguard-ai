@@ -92,17 +92,27 @@ class LLMAdapter:
             raise LLMProviderError("GEMINI_API_KEY not configured.")
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.settings.gemini_model}:generateContent?key={self.settings.gemini_api_key}"
+            f"{self.settings.gemini_model}:generateContent"
         )
+        headers = {"x-goog-api-key": self.settings.gemini_api_key}
         payload = {
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
         }
         with httpx.Client(timeout=self.settings.llm_timeout_seconds) as client:
-            resp = client.post(url, json=payload)
-            resp.raise_for_status()
-            return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            resp = client.post(url, headers=headers, json=payload)
+            if resp.status_code == 429:
+                retry_after = min(10.0, float(resp.headers.get("Retry-After", "2") or "2"))
+                raise LLMProviderError(f"Gemini rate limit (429); retry after {retry_after:.0f}s")
+            if resp.status_code >= 400:
+                # Never echo request URLs or headers into error messages.
+                raise LLMProviderError(f"Gemini HTTP {resp.status_code} for model '{self.settings.gemini_model}'.")
+            data = resp.json()
+            candidates = data.get("candidates") or []
+            if not candidates:
+                raise LLMProviderError("Gemini returned empty candidates list.")
+            return candidates[0]["content"]["parts"][0]["text"]
 
     def _call_nvidia(self, system_prompt: str, user_prompt: str) -> str:
         if not self.settings.nvidia_api_key:
@@ -119,7 +129,8 @@ class LLMAdapter:
         }
         with httpx.Client(timeout=self.settings.llm_timeout_seconds) as client:
             resp = client.post(url, headers=headers, json=payload)
-            resp.raise_for_status()
+            if resp.status_code >= 400:
+                raise LLMProviderError(f"NVIDIA HTTP {resp.status_code} for model '{self.settings.nvidia_model}'.")
             return resp.json()["choices"][0]["message"]["content"]
 
     def generate_json(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
@@ -136,7 +147,8 @@ class LLMAdapter:
             except Exception as exc:
                 last_err = exc
                 if attempt < self.settings.llm_max_retries:
-                    time.sleep(0.3 * (attempt + 1))
+                    delay = 1.5 * (attempt + 1) if "429" in str(exc) else 0.4 * (attempt + 1)
+                    time.sleep(delay)
         raise LLMProviderError(f"LLM failed after retries: {last_err}")
 
     def answer_extractive_local(self, question: str, evidence_items: list[dict[str, Any]]) -> LLMAnswerDraft:

@@ -1,0 +1,395 @@
+{
+  "generated_at": "2026-12-27T18:29:07.255587+00:00",
+  "author": "Mohd Mehtab Alam",
+  "embedding_model": "local_hash_legal_v1_384",
+  "reranker_model": "local_lexical_cross_v1",
+  "dataset": {
+    "total_docs": 30,
+    "dev_docs": 15,
+    "test_docs": 15,
+    "split_overlap_count": 0,
+    "total_questions": 60,
+    "total_chunks": 734,
+    "avg_chunks_per_doc": 24.5
+  },
+  "retrieval": {
+    "dev": {
+      "bm25": {
+        "queries": 15,
+        "recall_at_1": 0.8667,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.9333,
+        "ndcg_at_5": 0.9508,
+        "median_ms": 1.94,
+        "p95_ms": 2.93
+      },
+      "dense": {
+        "queries": 15,
+        "recall_at_1": 0.6667,
+        "recall_at_3": 0.8667,
+        "recall_at_5": 1.0,
+        "mrr": 0.8,
+        "ndcg_at_5": 0.8503,
+        "median_ms": 16.02,
+        "p95_ms": 17.6
+      },
+      "hybrid": {
+        "queries": 15,
+        "recall_at_1": 0.8,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.9,
+        "ndcg_at_5": 0.9262,
+        "median_ms": 16.78,
+        "p95_ms": 18.01
+      },
+      "hybrid_rerank": {
+        "queries": 15,
+        "recall_at_1": 0.7333,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.8667,
+        "ndcg_at_5": 0.9016,
+        "median_ms": 18.31,
+        "p95_ms": 19.74
+      }
+    },
+    "test": {
+      "bm25": {
+        "queries": 15,
+        "recall_at_1": 0.8667,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.9333,
+        "ndcg_at_5": 0.9508,
+        "median_ms": 2.55,
+        "p95_ms": 3.41
+      },
+      "dense": {
+        "queries": 15,
+        "recall_at_1": 0.7333,
+        "recall_at_3": 0.9333,
+        "recall_at_5": 0.9333,
+        "mrr": 0.8111,
+        "ndcg_at_5": 0.8421,
+        "median_ms": 15.59,
+        "p95_ms": 18.07
+      },
+      "hybrid": {
+        "queries": 15,
+        "recall_at_1": 0.8,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.9,
+        "ndcg_at_5": 0.9262,
+        "median_ms": 16.66,
+        "p95_ms": 19.77
+      },
+      "hybrid_rerank": {
+        "queries": 15,
+        "recall_at_1": 0.7333,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.8667,
+        "ndcg_at_5": 0.9016,
+        "median_ms": 18.71,
+        "p95_ms": 19.93
+      }
+    }
+  },
+  "risk_audit": {
+    "dev": {
+      "docs": 15,
+      "tp": 24,
+      "fp": 9,
+      "fn": 0,
+      "precision": 0.7273,
+      "recall": 1.0,
+      "f1": 0.8421,
+      "false_positives": [
+        [
+          "hard_dev_emp_04",
+          "emp_training_bond"
+        ],
+        [
+          "hard_dev_ins_01",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_dev_ins_03",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_dev_ins_05",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_dev_rental_01",
+          "rent_lock_in"
+        ],
+        [
+          "hard_dev_rental_01",
+          "rent_security_deposit"
+        ],
+        [
+          "hard_dev_rental_03",
+          "rent_security_deposit"
+        ],
+        [
+          "hard_dev_rental_05",
+          "rent_lock_in"
+        ],
+        [
+          "hard_dev_rental_05",
+          "rent_security_deposit"
+        ]
+      ],
+      "false_negatives": []
+    },
+    "test": {
+      "docs": 15,
+      "tp": 24,
+      "fp": 9,
+      "fn": 0,
+      "precision": 0.7273,
+      "recall": 1.0,
+      "f1": 0.8421,
+      "false_positives": [
+        [
+          "hard_test_emp_04",
+          "emp_training_bond"
+        ],
+        [
+          "hard_test_ins_01",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_test_ins_03",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_test_ins_05",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_test_rental_01",
+          "rent_lock_in"
+        ],
+        [
+          "hard_test_rental_01",
+          "rent_security_deposit"
+        ],
+        [
+          "hard_test_rental_03",
+          "rent_security_deposit"
+        ],
+        [
+          "hard_test_rental_05",
+          "rent_lock_in"
+        ],
+        [
+          "hard_test_rental_05",
+          "rent_security_deposit"
+        ]
+      ],
+      "false_negatives": []
+    },
+    "test_rental": {
+      "docs": 5,
+      "tp": 8,
+      "fp": 5,
+      "fn": 0,
+      "precision": 0.6154,
+      "recall": 1.0,
+      "f1": 0.7619,
+      "false_positives": [
+        [
+          "hard_test_rental_01",
+          "rent_lock_in"
+        ],
+        [
+          "hard_test_rental_01",
+          "rent_security_deposit"
+        ],
+        [
+          "hard_test_rental_03",
+          "rent_security_deposit"
+        ],
+        [
+          "hard_test_rental_05",
+          "rent_lock_in"
+        ],
+        [
+          "hard_test_rental_05",
+          "rent_security_deposit"
+        ]
+      ],
+      "false_negatives": []
+    },
+    "test_employment": {
+      "docs": 5,
+      "tp": 8,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.8889,
+      "recall": 1.0,
+      "f1": 0.9412,
+      "false_positives": [
+        [
+          "hard_test_emp_04",
+          "emp_training_bond"
+        ]
+      ],
+      "false_negatives": []
+    },
+    "test_insurance": {
+      "docs": 5,
+      "tp": 8,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.7273,
+      "recall": 1.0,
+      "f1": 0.8421,
+      "false_positives": [
+        [
+          "hard_test_ins_01",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_test_ins_03",
+          "ins_room_rent_capping"
+        ],
+        [
+          "hard_test_ins_05",
+          "ins_room_rent_capping"
+        ]
+      ],
+      "false_negatives": []
+    }
+  },
+  "live_gemini_test_subset": {
+    "model": "gemini-3.5-flash-lite",
+    "summary": {
+      "queries": 12,
+      "answerable_total": 6,
+      "answerable_supported": 6,
+      "unanswerable_total": 6,
+      "unanswerable_abstained": 6,
+      "verifier_dropped": 0,
+      "fallbacks": 0,
+      "median_ms": 2711.45,
+      "p95_ms": 4798.79
+    },
+    "rows": [
+      {
+        "id": "hard_test_rental_01_q1",
+        "kind": "paraphrase_trap",
+        "answerable": true,
+        "status": "supported",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 1457.5
+      },
+      {
+        "id": "hard_test_rental_02_q1",
+        "kind": "cross_page_exception",
+        "answerable": true,
+        "status": "partially_supported",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 5068.9
+      },
+      {
+        "id": "hard_test_rental_01_q2",
+        "kind": "hard_unanswerable",
+        "answerable": false,
+        "status": "abstained",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 1290.1
+      },
+      {
+        "id": "hard_test_rental_02_q2",
+        "kind": "hard_unanswerable",
+        "answerable": false,
+        "status": "abstained",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 4565.6
+      },
+      {
+        "id": "hard_test_emp_01_q1",
+        "kind": "paraphrase_trap",
+        "answerable": true,
+        "status": "supported",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 3563.2
+      },
+      {
+        "id": "hard_test_emp_02_q1",
+        "kind": "paraphrase_trap",
+        "answerable": true,
+        "status": "supported",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 1195.9
+      },
+      {
+        "id": "hard_test_emp_01_q2",
+        "kind": "hard_unanswerable",
+        "answerable": false,
+        "status": "abstained",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 751.6
+      },
+      {
+        "id": "hard_test_emp_02_q2",
+        "kind": "hard_unanswerable",
+        "answerable": false,
+        "status": "abstained",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 4130.9
+      },
+      {
+        "id": "hard_test_ins_01_q1",
+        "kind": "paraphrase_trap",
+        "answerable": true,
+        "status": "supported",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 1465.9
+      },
+      {
+        "id": "hard_test_ins_02_q1",
+        "kind": "paraphrase_trap",
+        "answerable": true,
+        "status": "supported",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 4120.0
+      },
+      {
+        "id": "hard_test_ins_01_q2",
+        "kind": "hard_unanswerable",
+        "answerable": false,
+        "status": "abstained",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 1859.7
+      },
+      {
+        "id": "hard_test_ins_02_q2",
+        "kind": "hard_unanswerable",
+        "answerable": false,
+        "status": "abstained",
+        "fallback": false,
+        "dropped": 0,
+        "latency_ms": 4577.8
+      }
+    ]
+  }
+}

@@ -95,6 +95,58 @@ def test_verifier_rejects_fabricated_ids_amounts_dates_negations_and_bad_quotes(
     assert not res_q.is_supported
 
 
+def test_verifier_rejects_swapped_numbers_and_dropped_negations():
+    # Swapped number attack: both 30000 and 180000 appear in source, but bound to opposite entities!
+    swap_chunks = {
+        "chunk_swap": {
+            "raw_text": (
+                "1. Monthly Rent: INR 30,000 payable on the 5th of each month. "
+                "2. Security Deposit: INR 1,80,000 refundable within 30 days after handover."
+            ),
+            "has_uncertain_ocr": False,
+        }
+    }
+    swapped = verify_claim(
+        LLMClaimDraft(
+            text="Security deposit is INR 30,000 refundable after handover.",
+            evidence_ids=["chunk_swap"],
+        ),
+        allowed_chunks=swap_chunks,
+    )
+    assert swapped.is_supported is False
+    assert swapped.support_status == "unsupported"
+    assert "swapped" in swapped.reason.lower()
+
+    # Honest matching claim must still PASS cleanly!
+    valid = verify_claim(
+        LLMClaimDraft(
+            text="Security deposit is INR 1,80,000 refundable within 30 days after handover.",
+            evidence_ids=["chunk_swap"],
+        ),
+        allowed_chunks=swap_chunks,
+    )
+    assert valid.is_supported is True
+    assert valid.support_status == "supported"
+
+    # Dropped negation attack: source explicitly says 'not liable', claim omits 'not'.
+    neg_chunks = {
+        "chunk_neg": {
+            "raw_text": "After verified job transfer, the Tenant is not liable for remaining lock-in months.",
+            "has_uncertain_ocr": False,
+        }
+    }
+    dropped = verify_claim(
+        LLMClaimDraft(
+            text="After verified job transfer, the Tenant is liable for remaining lock-in months.",
+            evidence_ids=["chunk_neg"],
+        ),
+        allowed_chunks=neg_chunks,
+    )
+    assert dropped.is_supported is False
+    assert dropped.support_status == "unsupported"
+    assert "negation" in dropped.reason.lower()
+
+
 def test_verifier_flags_hidden_exception_and_rejects_unreadable_ocr():
     exc_allowed = {
         "chunk_003": {

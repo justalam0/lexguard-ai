@@ -37,9 +37,17 @@ class Settings:
     secret_key: str = field(default_factory=lambda: os.getenv("SECRET_KEY", "dev-only-change-me-in-production"))
     access_token_expire_minutes: int = field(default_factory=lambda: int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "120")))
 
-    # Day 8 — Rate limiting controls
+    # Day 8 / Phase 1 — Rate limiting & proxy trust controls
     rate_limit_enabled: bool = field(
         default_factory=lambda: os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
+    )
+    trust_proxy_headers: bool = field(
+        default_factory=lambda: os.getenv("TRUST_PROXY_HEADERS", "false").strip().lower() in {"1", "true", "yes"}
+    )
+    admin_emails: list[str] = field(
+        default_factory=lambda: [
+            x.strip().lower() for x in os.getenv("ADMIN_EMAILS", "").split(",") if x.strip()
+        ]
     )
     rate_limit_auth_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_AUTH_PER_MIN", "20")))
     rate_limit_upload_per_min: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_UPLOAD_PER_MIN", "12")))
@@ -85,7 +93,7 @@ class Settings:
 
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "auto"))
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.0-flash"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     nvidia_api_key: str = field(default_factory=lambda: os.getenv("NVIDIA_API_KEY", ""))
     nvidia_base_url: str = field(
         default_factory=lambda: os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")

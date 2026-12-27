@@ -47,6 +47,19 @@ export default function DocumentDetailPage() {
     loadWorkspace();
   }, [loadWorkspace]);
 
+  // Refresh short-lived signed PDF URL every 4 minutes (TTL is 5 minutes) so long sessions never hit 401.
+  useEffect(() => {
+    if (!fileUrl) return;
+    const interval = setInterval(async () => {
+      try {
+        setFileUrl(await api.getSignedFileUrl(docId));
+      } catch {
+        // ignore transient refresh failure; next tick retries
+      }
+    }, 240_000);
+    return () => clearInterval(interval);
+  }, [docId, fileUrl]);
+
   // Poll status with exponential backoff while document is still processing.
   useEffect(() => {
     if (!doc || doc.status === "ready" || doc.status === "failed") return;

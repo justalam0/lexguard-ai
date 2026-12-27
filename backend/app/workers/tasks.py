@@ -118,6 +118,14 @@ def execute_audit_pipeline(document_id: str, owner_id: str, audit_id: str, *, ba
             findings = list_findings_for_audit(db, audit.id, owner_id)
             attach_policy_references(db, doc, findings)
             db.commit()
+        except Exception as exc:
+            # Persist explicit failure state on the audit record while returning doc to ready.
+            failed_audit = get_audit_for_owner(db, audit_id, owner_id)
+            if failed_audit is not None:
+                failed_audit.status = "failed"
+                failed_audit.summary = f"Audit failed: {type(exc).__name__}. Please retry."
+                db.commit()
+            raise
         finally:
             _set_doc_state(db, document_id, owner_id, status=prev_status if prev_status == "ready" else "ready", progress=100)
 

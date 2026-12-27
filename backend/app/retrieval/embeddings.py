@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+from collections import OrderedDict
 from typing import Any
 
 import numpy as np
@@ -70,9 +71,16 @@ class EmbeddingService:
         self._st_model: Any = None
         self._active_model_id: str | None = None
         self._active_dim: int | None = None
-        self._cache: dict[tuple[str, str], list[float]] = {}
+        self._cache: OrderedDict[tuple[str, str], list[float]] = OrderedDict()
+        self.max_cache_size = 4096
         self.cache_hits = 0
         self.cache_misses = 0
+
+    def _cache_put(self, key: tuple[str, str], value: list[float]) -> None:
+        self._cache[key] = value
+        self._cache.move_to_end(key)
+        while len(self._cache) > self.max_cache_size:
+            self._cache.popitem(last=False)
 
     def _ensure_loaded(self) -> None:
         if self._active_model_id is not None:
@@ -144,6 +152,7 @@ class EmbeddingService:
             h = hashlib.sha256((txt or "").encode("utf-8")).hexdigest()
             cached = self._cache.get((model_key, h))
             if cached is not None:
+                self._cache.move_to_end((model_key, h))
                 self.cache_hits += 1
                 out[idx] = cached
             else:
@@ -161,14 +170,14 @@ class EmbeddingService:
                         vec = [float(x) for x in emb]
                         orig = missing_idx[start + off]
                         h = missing_hash[start + off]
-                        self._cache[(model_key, h)] = vec
+                        self._cache_put((model_key, h), vec)
                         out[orig] = vec
             else:
                 for pos, txt in enumerate(missing_txt):
                     vec = [round(float(x), 6) for x in self._hash_embed_one(txt)]
                     orig = missing_idx[pos]
                     h = missing_hash[pos]
-                    self._cache[(model_key, h)] = vec
+                    self._cache_put((model_key, h), vec)
                     out[orig] = vec
 
         return [v if v is not None else [0.0] * self.dimension for v in out]

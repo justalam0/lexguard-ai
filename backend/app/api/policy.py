@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, require_admin
 from app.db import get_db
 from app.intelligence.policy_compare import compare_document_with_policy
 from app.legal.ingest import review_legal_source, upsert_legal_source
@@ -86,7 +86,7 @@ def get_policy_sources(
 @router.post("/policy/sources", status_code=status.HTTP_201_CREATED)
 def add_or_refresh_policy_source(
     payload: PolicySourceIn,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     _ = current_user
@@ -97,7 +97,7 @@ def add_or_refresh_policy_source(
 def review_source(
     source_id: str,
     payload: PolicyReviewIn,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     _ = current_user

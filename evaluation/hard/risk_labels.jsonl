@@ -1,0 +1,30 @@
+{"doc_id": "hard_dev_rental_01", "split": "dev", "category": "rental", "expected_rules": []}
+{"doc_id": "hard_dev_emp_01", "split": "dev", "category": "employment", "expected_rules": ["emp_training_bond"]}
+{"doc_id": "hard_dev_ins_01", "split": "dev", "category": "insurance", "expected_rules": ["ins_copay"]}
+{"doc_id": "hard_dev_rental_02", "split": "dev", "category": "rental", "expected_rules": ["rent_lock_in", "rent_security_deposit", "rent_escalation"]}
+{"doc_id": "hard_dev_emp_02", "split": "dev", "category": "employment", "expected_rules": ["emp_notice_buyout", "emp_non_compete"]}
+{"doc_id": "hard_dev_ins_02", "split": "dev", "category": "insurance", "expected_rules": ["ins_room_rent_capping", "ins_waiting_period"]}
+{"doc_id": "hard_dev_rental_03", "split": "dev", "category": "rental", "expected_rules": ["rent_lock_in", "rent_escalation"]}
+{"doc_id": "hard_dev_emp_03", "split": "dev", "category": "employment", "expected_rules": ["emp_non_compete", "emp_training_bond"]}
+{"doc_id": "hard_dev_ins_03", "split": "dev", "category": "insurance", "expected_rules": ["ins_waiting_period", "ins_copay"]}
+{"doc_id": "hard_dev_rental_04", "split": "dev", "category": "rental", "expected_rules": ["rent_lock_in", "rent_security_deposit"]}
+{"doc_id": "hard_dev_emp_04", "split": "dev", "category": "employment", "expected_rules": ["emp_notice_buyout"]}
+{"doc_id": "hard_dev_ins_04", "split": "dev", "category": "insurance", "expected_rules": ["ins_room_rent_capping"]}
+{"doc_id": "hard_dev_rental_05", "split": "dev", "category": "rental", "expected_rules": ["rent_escalation"]}
+{"doc_id": "hard_dev_emp_05", "split": "dev", "category": "employment", "expected_rules": ["emp_non_compete", "emp_training_bond"]}
+{"doc_id": "hard_dev_ins_05", "split": "dev", "category": "insurance", "expected_rules": ["ins_waiting_period", "ins_copay"]}
+{"doc_id": "hard_test_rental_01", "split": "test", "category": "rental", "expected_rules": []}
+{"doc_id": "hard_test_emp_01", "split": "test", "category": "employment", "expected_rules": ["emp_training_bond"]}
+{"doc_id": "hard_test_ins_01", "split": "test", "category": "insurance", "expected_rules": ["ins_copay"]}
+{"doc_id": "hard_test_rental_02", "split": "test", "category": "rental", "expected_rules": ["rent_lock_in", "rent_security_deposit", "rent_escalation"]}
+{"doc_id": "hard_test_emp_02", "split": "test", "category": "employment", "expected_rules": ["emp_notice_buyout", "emp_non_compete"]}
+{"doc_id": "hard_test_ins_02", "split": "test", "category": "insurance", "expected_rules": ["ins_room_rent_capping", "ins_waiting_period"]}
+{"doc_id": "hard_test_rental_03", "split": "test", "category": "rental", "expected_rules": ["rent_lock_in", "rent_escalation"]}
+{"doc_id": "hard_test_emp_03", "split": "test", "category": "employment", "expected_rules": ["emp_non_compete", "emp_training_bond"]}
+{"doc_id": "hard_test_ins_03", "split": "test", "category": "insurance", "expected_rules": ["ins_waiting_period", "ins_copay"]}
+{"doc_id": "hard_test_rental_04", "split": "test", "category": "rental", "expected_rules": ["rent_lock_in", "rent_security_deposit"]}
+{"doc_id": "hard_test_emp_04", "split": "test", "category": "employment", "expected_rules": ["emp_notice_buyout"]}
+{"doc_id": "hard_test_ins_04", "split": "test", "category": "insurance", "expected_rules": ["ins_room_rent_capping"]}
+{"doc_id": "hard_test_rental_05", "split": "test", "category": "rental", "expected_rules": ["rent_escalation"]}
+{"doc_id": "hard_test_emp_05", "split": "test", "category": "employment", "expected_rules": ["emp_non_compete", "emp_training_bond"]}
+{"doc_id": "hard_test_ins_05", "split": "test", "category": "insurance", "expected_rules": ["ins_waiting_period", "ins_copay"]}

@@ -298,3 +298,62 @@ def test_security_headers_cors_rate_limit_and_prod_secret_guard(sec_env):
         validate_security_config(Settings(app_env="production", secret_key="a" * 40, cors_origins=["*"]))
     # Strong secret + explicit origins passes.
     validate_security_config(Settings(app_env="production", secret_key="x" * 48, cors_origins=["https://lexguard.example"]))
+
+
+def test_phase1_streaming_limit_storage_boundary_proxy_spoof_and_lru(sec_env, tmp_path: Path):
+    client, _storage_dir, _store = sec_env
+    user_hdr = _auth(client, "p1@sec.local", "Phase One")
+
+    # 1. Non-admin cannot create global policy sources (403).
+    pol = client.post(
+        "/policy/sources",
+        headers=user_hdr,
+        json={
+            "source_key": "evil_fake_rule",
+            "authority": "Fake",
+            "title": "Fake Circular",
+            "url": "https://example.com/fake",
+            "category": "rental",
+            "topic": "deposit",
+            "version": "1.0",
+            "retrieval_date": "2026-12-26",
+            "summary_text": "Attempted unauthorized global policy modification.",
+        },
+    )
+    assert pol.status_code == 403
+
+    # 2. Streaming upload rejects oversized payloads with 413 before reading unbounded RAM.
+    from app.config import reset_settings_cache
+    os.environ["MAX_UPLOAD_MB"] = "1"
+    reset_settings_cache()
+    oversized = b"%PDF-1.4\n" + (b"0" * (1024 * 1024 + 128))
+    big = client.post("/documents", headers=user_hdr, files={"file": ("big.pdf", oversized, "application/pdf")})
+    assert big.status_code == 413
+    os.environ["MAX_UPLOAD_MB"] = "20"
+    reset_settings_cache()
+
+    # 3. PrivateStorage blocks sibling prefix directory escape (e.g. root='private', target='private_evil').
+    from app.storage import PrivateStorage, StorageError
+    root = tmp_path / "private"
+    sibling = tmp_path / "private_evil"
+    sibling.mkdir(parents=True, exist_ok=True)
+    ps = PrivateStorage(root=root)
+    with pytest.raises(StorageError):
+        ps._safe_resolve("../private_evil/leak.pdf")
+
+    # 4. Spoofing X-Forwarded-For cannot bypass rate limiter when TRUST_PROXY_HEADERS=false.
+    from app.rate_limit import get_rate_limiter
+    get_rate_limiter().reset()
+    os.environ["TRUST_PROXY_HEADERS"] = "false"
+    os.environ["RATE_LIMIT_AUTH_PER_MIN"] = "1"
+    reset_settings_cache()
+    assert client.post("/auth/login", json={"email": "a@b.com", "password": "wrong"}, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 401
+    spoofed = client.post("/auth/login", json={"email": "a@b.com", "password": "wrong"}, headers={"X-Forwarded-For": "2.2.2.2"})
+    assert spoofed.status_code == 429
+
+    # 5. EmbeddingService LRU cache stays bounded at max_cache_size.
+    from app.retrieval.embeddings import EmbeddingService
+    emb = EmbeddingService(provider="local_hash", dim=64)
+    emb.max_cache_size = 5
+    emb.embed_texts([f"clause text number {i}" for i in range(12)])
+    assert len(emb._cache) == 5

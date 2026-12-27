@@ -25,7 +25,8 @@ export default function PdfViewer({ fileUrl, activeCitation }: Props) {
     (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+        // Self-hosted worker in /public — works offline and under strict CSP without CDN dependency.
+        pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         const doc = await pdfjs.getDocument(fileUrl).promise;
         if (!cancelled) {
           setPdfDoc(doc);

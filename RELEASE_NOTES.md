@@ -15,13 +15,13 @@ First complete working release of **LexGuard AI** — a citation-grounded legal 
 - **Day 04 — Hybrid Search & Reranking:** Legal tokenizer, `BM25Plus`, exact RRF (`k=60`), reranker adapter, unified hybrid pipeline with exception-neighbor expansion and token budgeting.
 - **Day 05 — Risk Auditing & Verification:** Indian domain rule checklists (`rental`, `employment`, `insurance`), prompt-injection detection/fencing, fail-closed citation verifier (IDs, dates, INR/amounts, negations, provisos), full-clause batch risk engine.
 - **Day 06 — Async Jobs & Official Policy KB:** Celery/Redis worker lifecycle (+ `TASK_EAGER=true` local fallback), `/status`, `/retry`, `/citations/{id}`, `409` not-ready guards, versioned Indian policy corpus & `/policy-compare`.
-- **Day 07 — Next.js Workspace:** Auth/login, document dashboard, drag-and-drop upload, polling status, PDF.js viewer with bbox citation highlights, document-scoped Q&A chat history, EN/HI toggle preserving exact numbers, short-lived signed PDF URLs.
+- **Day 07 — Next.js Workspace:** Auth/login, document dashboard, drag-and-drop upload, polling status, self-hosted PDF.js viewer with bbox citation highlights, document-scoped Q&A chat history with smooth auto-scroll, short-lived signed PDF URLs with automatic refresh.
 - **Day 08 — PDF Reports, Security & CI:** `fpdf2` audit report export + frontend download button, signed report URLs, sliding-window rate limiting, global security headers, full deletion cleanup (PDF + reports + vectors + DB), production secret guard, `docs/threat_model.md`, Dockerfiles, full `compose.yaml`, `.github/workflows/ci.yml`.
 - **Day 09 — Evaluation & Benchmarks:** Frozen `dev`/`test` risk & evidence labels, pure metric library, reproducible `evaluation/run.py`, raw predictions & JSON/MD reports, `GET /evaluation/benchmark`, `/evaluation` dashboard page.
 - **Day 10 — Release & Documentation:** Complete `README.md`, `docs/architecture.md`, `docs/deploy.md`, `docs/demo.md`, version `1.0.0`, final gate verification, and `v1.0.0` release tag.
 
 ## Verified Metrics (`v1.0.0` Offline Benchmark)
-- **Test suite:** **43 passed, 0 failed** (unit, integration, security, and hand-calculated metric tests)
+- **Test suite:** **44 passed, 0 failed** (unit, integration, security, and hand-calculated metric tests)
 - **Frontend production build:** Next.js 15 compiled cleanly across all 6 routes (`/`, `/login`, `/documents/[id]`, `/policy`, `/evaluation`, `/_not-found`)
 - **Held-out `test` split (`3` docs, `4` Q&A pairs, `0` doc overlap with `dev`):**
   - `hybrid_rerank_verify`: `Recall@5 = 1.000`, `MRR = 1.000`, `Citation Accuracy = 1.000`, `Unsupported Claim Rate = 0.000`, `Abstention Accuracy = 1.000`, `p95 Latency = 15.25 ms`
@@ -32,6 +32,6 @@ First complete working release of **LexGuard AI** — a citation-grounded legal 
 ## Known Limitations
 1. Benchmark corpus is intentionally small (6 synthetic PDFs, 1–2 pages each) using offline adapters (`local_hash` embeddings, `extractive_local` generation). Live `bge-m3` / LLM / Ragas LLM-as-a-judge scores require API keys / GPU and were **not** run offline.
 2. One real false positive on held-out `test` (`test_rental_01` flagged `rent_security_deposit` due to keyword fallback) — preserved untouched without test-set tuning.
-3. In the adversarial verifier suite, `flipped_negation` was flagged `partially_supported` via the proviso/exception rule rather than `unsupported` via negation check (recorded transparently in `reports/benchmark.md`).
+3. **Phase 1 hardening applied:** `flipped_negation` and swapped-number attacks are now rejected directly as `unsupported` by the upgraded citation verifier; global `/policy/sources` writes require `role == "admin"` (Alembic `0007_phase1_user_role`); uploads stream with a hard `413` byte cap; `PrivateStorage` enforces `Path.is_relative_to()`; PDF.js worker is self-hosted locally (`/pdf.worker.min.mjs`).
 4. Docker is not installed on the local development machine, so `compose.yaml` was verified by YAML schema parsing; run a full `docker compose up --build` rehearsal on a Docker-enabled host before production use.
 5. Automated screening flags are **not legal advice**; human legal review is mandatory for real contracts.
